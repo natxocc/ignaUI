@@ -27,7 +27,7 @@ const result = await Bun.build({
   format: "esm",
   minify: { whitespace: true, identifiers: true, syntax: true },
   sourcemap: "linked",
-  external: ["ignajs", "livekit-client", "@p10node/office-engine"],
+  external: ["ignajs", "livekit-client"],
   splitting: true,
 });
 if (!result.success) {

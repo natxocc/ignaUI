@@ -76,12 +76,8 @@
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",
     "@types/bun": "latest",
-    "@types/react": "^19.3.4",
     "happy-dom": "^21.0.4",
     "livekit-client": "^2.26.3",
     "typescript": "^5.9.3"
-  },
-  "dependencies": {
-    "@p10node/office-engine": "^0.23.0"
   }
 }
