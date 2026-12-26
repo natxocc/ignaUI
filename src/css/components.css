@@ -2174,6 +2174,7 @@ a.ig-message-file:hover { background: color-mix(in srgb, currentColor 14%, trans
 .ig-command-dialog .ig-command { border: none; border-radius: 0; }
 
 /* ---- Toast --------------------------------------------------------------- */
+.ig-toaster-host { display: contents; }
 .ig-toaster {
   position: fixed;
   z-index: var(--ig-z-toast);
@@ -2186,8 +2187,10 @@ a.ig-message-file:hover { background: color-mix(in srgb, currentColor 14%, trans
 }
 .ig-toaster--bottom-right { right: 0; bottom: 0; align-items: flex-end; }
 .ig-toaster--bottom-left { left: 0; bottom: 0; align-items: flex-start; }
+.ig-toaster--bottom-center { left: 50%; bottom: 0; transform: translateX(-50%); align-items: center; }
 .ig-toaster--top-right { right: 0; top: 0; align-items: flex-end; flex-direction: column-reverse; }
 .ig-toaster--top-left { left: 0; top: 0; align-items: flex-start; flex-direction: column-reverse; }
+.ig-toaster--top-center { left: 50%; top: 0; transform: translateX(-50%); align-items: center; flex-direction: column-reverse; }
 .ig-toast {
   position: relative;
   display: flex;
@@ -2235,7 +2238,15 @@ a.ig-message-file:hover { background: color-mix(in srgb, currentColor 14%, trans
 @keyframes ig-toast-in {
   from { opacity: 0; transform: translateY(8px); }
 }
+.ig-toast-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; margin-top: 0.05rem; color: var(--muted-foreground); }
+.ig-toast--info .ig-toast-icon { color: var(--info); }
+.ig-toast--success .ig-toast-icon { color: var(--success); }
+.ig-toast--warning .ig-toast-icon { color: var(--warning); }
+.ig-toast--error .ig-toast-icon { color: var(--error); }
 .ig-toast-body { flex: 1; min-width: 0; }
+.ig-toast-body--clickable { cursor: pointer; }
+.ig-toast-body--clickable:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: calc(var(--radius) * 0.35); }
+.ig-toast--clickable { cursor: default; }
 .ig-toast-title { font-size: 0.875rem; font-weight: 600; }
 .ig-toast-description { margin-top: 0.125rem; color: var(--muted-foreground); font-size: 0.8rem; line-height: 1.45; }
 /* Colored variants paint an Alert-like tinted background by default. */

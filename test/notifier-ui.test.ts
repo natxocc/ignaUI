@@ -28,6 +28,7 @@ describe("Notifier component", () => {
     await wait(0);
 
     const trigger = root.querySelector<HTMLButtonElement>(".ig-notifier-trigger")!;
+    expect(trigger.querySelector("svg path")).not.toBeNull();
     expect(trigger.getAttribute("aria-label")).toBe("Notifications: 5 unread");
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(root.querySelector(".ig-notifier-badge")?.textContent).toBe("5");

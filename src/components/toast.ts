@@ -32,10 +32,19 @@ export interface ToastOptions {
   style?: ToastStyle;
   /** Optional action button, e.g. Undo. */
   action?: ToastAction;
+  /** Optional leading icon/content. */
+  icon?: Child;
+  /** Runs when the toast body is clicked (before dismiss). */
+  onClick?: () => void;
   /** Auto-dismiss delay in ms. Default 4000. Ignored when persistent. */
   duration?: number;
   /** Keeps the toast visible until the user closes it. */
   persistent?: boolean;
+  /** Hides the close (X) button. */
+  hideClose?: boolean;
+  class?: PropValue<string>;
+  /** Overrides the Toaster position for this toast. */
+  position?: ToasterPosition;
 }
 
 interface ToastRecord extends ToastOptions {
@@ -95,8 +104,10 @@ export function dismissToast(id: number): void {
 
 export type ToasterPosition =
   | "top-left"
+  | "top-center"
   | "top-right"
   | "bottom-left"
+  | "bottom-center"
   | "bottom-right";
 
 export interface ToasterProps {
@@ -107,33 +118,57 @@ export interface ToasterProps {
 }
 
 function toastNode(t: ToastRecord, style?: ToastStyle): HTMLElement {
+  const clickable = typeof t.onClick === "function";
+  const body = h("div", {
+    class: cn("ig-toast-body", clickable && "ig-toast-body--clickable"),
+    onclick: clickable
+      ? () => {
+          t.onClick?.();
+          dismissToast(t.id);
+        }
+      : undefined,
+    onkeydown: clickable
+      ? (e: KeyboardEvent) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            t.onClick?.();
+            dismissToast(t.id);
+          }
+        }
+      : undefined,
+    role: clickable ? "button" : undefined,
+    tabindex: clickable ? 0 : undefined,
+  }, [
+    t.title ? h("div", { class: "ig-toast-title" }, t.title) : null,
+    t.description ? h("div", { class: "ig-toast-description" }, t.description) : null,
+  ]);
+
   return h(
     "div",
     {
-      class: cn(
-        "ig-toast",
-        t.variant && t.variant !== "default"
-          ? `ig-toast--${t.variant}`
-          : undefined,
-        style ? `ig-toast--${style}` : undefined,
+      class: mergeClass(
+        cn(
+          "ig-toast",
+          t.variant && t.variant !== "default" ? `ig-toast--${t.variant}` : undefined,
+          style ? `ig-toast--${style}` : undefined,
+          clickable && "ig-toast--clickable",
+        ),
+        t.class,
       ),
       role: "status",
       "data-toast-id": String(t.id),
     },
     [
-      h("div", { class: "ig-toast-body" }, [
-        t.title ? h("div", { class: "ig-toast-title" }, t.title) : null,
-        t.description
-          ? h("div", { class: "ig-toast-description" }, t.description)
-          : null,
-      ]),
+      t.icon ? h("div", { class: "ig-toast-icon", "aria-hidden": "true" }, t.icon) : null,
+      body,
       t.action
         ? h(
             "button",
             {
               type: "button",
               class: "ig-toast-action",
-              onclick: () => {
+              onclick: (e: MouseEvent) => {
+                e.stopPropagation();
                 t.action?.onClick?.();
                 dismissToast(t.id);
               },
@@ -141,16 +176,21 @@ function toastNode(t: ToastRecord, style?: ToastStyle): HTMLElement {
             t.action.label,
           )
         : null,
-      h(
-        "button",
-        {
-          type: "button",
-          class: "ig-toast-close",
-          "aria-label": tr("closeNotification"),
-          onclick: () => dismissToast(t.id),
-        },
-        "×",
-      ),
+      t.hideClose
+        ? null
+        : h(
+            "button",
+            {
+              type: "button",
+              class: "ig-toast-close",
+              "aria-label": tr("closeNotification"),
+              onclick: (e: MouseEvent) => {
+                e.stopPropagation();
+                dismissToast(t.id);
+              },
+            },
+            "×",
+          ),
       t.timeout > 0
         ? h(
             "div",
@@ -172,24 +212,31 @@ function toastNode(t: ToastRecord, style?: ToastStyle): HTMLElement {
  */
 export function Toaster(props: ToasterProps = {}): Element {
   const { position, style, class: cls } = props;
-  const resolved = (): ToasterPosition =>
-    readProp(position, "bottom-right");
-  const resolvedStyle = (): ToastStyle | undefined =>
-    readProp(style);
+  const resolved = (): ToasterPosition => readProp(position, "bottom-right");
+  const resolvedStyle = (): ToastStyle | undefined => readProp(style);
   const nodes = new Map<number, HTMLElement>();
+  const containers = new Map<ToasterPosition, HTMLElement>();
 
-  const root = h("div", {
-    class: mergeClass(
-      () => cn("ig-toaster", `ig-toaster--${resolved()}`),
-      cls,
-    ),
-    "aria-live": "polite",
-    "aria-atomic": "false",
-  }) as HTMLElement;
+  const host = h("div", { class: "ig-toaster-host" }) as HTMLElement;
+
+  const containerFor = (pos: ToasterPosition): HTMLElement => {
+    let el = containers.get(pos);
+    if (!el) {
+      el = h("div", {
+        class: mergeClass(cn("ig-toaster", `ig-toaster--${pos}`), cls),
+        "aria-live": "polite",
+        "aria-atomic": "false",
+      }) as HTMLElement;
+      containers.set(pos, el);
+      host.appendChild(el);
+    }
+    return el;
+  };
 
   effect(() => {
     const list = toasts();
     const defaultStyle = resolvedStyle();
+    const defaultPos = resolved();
     const ids = new Set(list.map((t) => t.id));
 
     for (const [id, node] of [...nodes]) {
@@ -200,19 +247,31 @@ export function Toaster(props: ToasterProps = {}): Element {
     }
 
     for (const t of list) {
+      const pos = t.position ?? defaultPos;
+      const target = containerFor(pos);
       const effectiveStyle = t.style ?? defaultStyle;
       let node = nodes.get(t.id);
       if (!node) {
         node = toastNode(t, effectiveStyle);
         nodes.set(t.id, node);
-        root.appendChild(node);
+        target.appendChild(node);
+      } else if (node.parentElement !== target) {
+        target.appendChild(node);
       }
-      // A toast's own style wins; otherwise follow the Toaster default.
       node.classList.toggle("ig-toast--outline", effectiveStyle === "outline");
       node.classList.toggle("ig-anim", !!t.leaving);
       node.classList.toggle("ig-anim-out", !!t.leaving);
     }
+
+    for (const [pos, el] of [...containers]) {
+      if (!el.childElementCount && pos !== defaultPos) {
+        el.remove();
+        containers.delete(pos);
+      }
+    }
   });
 
-  return root;
+  // Ensure default container exists for aria/live region stability.
+  containerFor(resolved());
+  return host;
 }
