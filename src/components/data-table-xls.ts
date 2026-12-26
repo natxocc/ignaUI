@@ -265,7 +265,12 @@ function cellXml(v: unknown, ref: string, s?: number): string {
     const serial = toSerial(v);
     if (Number.isFinite(serial)) return `<c r="${ref}" s="${s === undefined ? 2 : s}"><v>${serial}</v></c>`;
   }
-  return `<c r="${ref}" t="inlineStr"${sAttr}><is><t xml:space="preserve">${escapeHtml(v)}</t></is></c>`;
+  const text = String(v);
+  // A leading "=" makes it a real formula (<f>), evaluated by Excel and by the engine.
+  if (text.startsWith("=") && text.length > 1) {
+    return `<c r="${ref}"${sAttr}><f>${escapeHtml(text.slice(1))}</f></c>`;
+  }
+  return `<c r="${ref}" t="inlineStr"${sAttr}><is><t xml:space="preserve">${escapeHtml(text)}</t></is></c>`;
 }
 
 /* ---- public API -------------------------------------------------------------------- */
