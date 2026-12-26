@@ -17,6 +17,7 @@ import { chatPage } from "./chat.ts";
 import { historyPage } from "./history.ts";
 import { mailPage } from "./mail.ts";
 import { notifierPage } from "./notifier.ts";
+import { officePage } from "./office.ts";
 import { checkboxPage } from "./checkbox.ts";
 import { collapsiblePage } from "./collapsible.ts";
 import { comboboxPage } from "./combobox.ts";
@@ -122,6 +123,7 @@ export const pages: ComponentPage[] = [
   historyPage,
   mailPage,
   notifierPage,
+  officePage,
   checkboxPage,
   collapsiblePage,
   colorPage,

@@ -2537,3 +2537,17 @@
 
 .ig-file-manager-nav-btn--trash .ig-icon { color: var(--error); }
 .ig-file-manager-tree-wrap [data-node-id]:hover { background: var(--accent); }
+
+/* ---- Office app ---------------------------------------------------------
+   Office() wraps @p10node/office-engine: its own styles (de-*) fill the
+   wrapper, so the app shell only constrains the box. */
+.ig-office {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.ig-office--fill {
+  flex: 1;
+  height: 100%;
+}

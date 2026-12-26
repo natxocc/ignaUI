@@ -1,7 +1,7 @@
 /* ==========================================================================
    ignaui — Apps public API
    The full applications: Chat, Dashboard, FileManager, Gantt, History,
-   Kanban, Mail, Notifier, Scheduler. Import the components from
+   Kanban, Mail, Notifier, Office, Scheduler. Import the components from
    "ignaui/apps" and the Apps stylesheet with:
 
      import "ignaui/theme.css";
@@ -391,6 +391,25 @@ export type {
   ImapBridgeFetch,
   ImapBridgeGatewayOptions,
 } from "./mail-imap-bridge.ts";
+
+export { Office } from "./office.ts";
+export type { OfficeProps } from "./office.ts";
+export {
+  officeDocumentKind,
+  createMemoryOfficeGateway,
+} from "./office-model.ts";
+export type {
+  OfficeDocumentKind,
+  OfficeDocumentMeta,
+  OfficeDocumentContent,
+  OfficeSaveTarget,
+  OfficeGateway,
+  MemoryOfficeDocumentSeed,
+  MemoryOfficeGatewayOptions,
+  MemoryOfficeGateway,
+} from "./office-model.ts";
+export { createOfficeDemo } from "./office-demo.ts";
+export type { OfficeDemo } from "./office-demo.ts";
 
 export { createJmapGateway, createStalwartJmapGateway } from "./mail-jmap.ts";
 export type { JmapFetch, JmapGatewayOptions } from "./mail-jmap.ts";
