@@ -27,11 +27,9 @@ Import the components you need, load the stylesheets once, and mount an app with
 ```ts
 import { signal, mount } from "ignajs";
 import { Button, Card, Input } from "ignaui";
-// import { Chat, Mail, Kanban } from "ignaui/apps"; // Apps-only entry (same names)
 
 import "ignaui/theme.css"; // design tokens (light/dark)
 import "ignaui/components.css"; // component styles
-// import "ignaui/apps.css"; // Apps styles — only if you use the Apps (Chat, Mail, …)
 // import "ignaui/layout.css"; // optional utility classes (flex, gap-*, p-*)
 
 const name = signal("");
@@ -54,8 +52,8 @@ Components are just functions: `Button({ variant: "outline" }, "Cancel")` return
 - **Forms & basics** — Button, Input, Textarea, FileUpload, Import (CSV/XLSX to JSON), Label, Field / FieldGroup, Form, Checkbox, Switch, RadioGroup, Toggle, ToggleGroup, Slider, Select, Combobox, InputOTP, Progress, Spinner, Kbd, Badge, Tag, Marker, Separator, Skeleton, Editor
 - **Controls & extras** — Icon, Emoji / EmojiPicker, Knob, Rating, ColorPicker / Color, Steps, SpeedDial, Fab (with scroll-aware back-to-top mode), ScrollTop, ScrollArea, SplitButton, Join / Addon
 - **Feedback & overlays** — Dialog / Modal, Drawer (Sheet alias), Winbox (non-blocking floating window), Viewer (image lightbox), Popover, DropdownMenu, ContextMenu, Menu, Menubar, Tooltip, HoverCard, Command / CommandDialog, toast / Toaster
-- **Layout & data** — Theme, Card, Alert, Aura, Chat, Message, Markdown, List, Kanban, Dashboard, FileManager, FileList, FileUpload, Avatar / AvatarGroup, AspectRatio, Table, DataTable (DataGrid alias), Chart, Tabs, Accordion, Collapsible, Tree, Breadcrumb, Pagination, Resizable, Sidebar, Nav, NavigationMenu, Carousel, Dock, Toolbar, Drag
-- **Dates** — Calendar / CalendarRange, DatePicker / DatePickerRange, Scheduler
+- **Layout & data** — Theme, Card, Alert, Aura, Message, Markdown, List, FileList, FileUpload, Avatar / AvatarGroup, AspectRatio, Table, DataTable (DataGrid alias), Chart, Tabs, Accordion, Collapsible, Tree, Breadcrumb, Pagination, Resizable, Sidebar, Nav, NavigationMenu, Carousel, Dock, Toolbar, Drag
+- **Dates** — Calendar / CalendarRange, DatePicker / DatePickerRange
 - **Trace** — Trace and TraceCollapsible for reasoning/tool steps
 
 Core utilities are exported too (`cn`, `mergeClass`, `cva`, `toISO`) for building your own components with the same conventions. `toISO(date)` serializes a `Date` to a `YYYY-MM-DD` string in the local timezone (unlike `Date#toISOString()`, which is UTC and may shift the day). `Fetch` (fetch wrapper) and i18n (`locale`, `addLang`, `t`) are exported as well.

@@ -159,8 +159,7 @@ bun add ignaui ignajs`),
     p({ class: "demo-example-desc" }, "Import the CSS once in your app entry."),
     codeBlock(`import "ignaui/theme.css";
 import "ignaui/components.css";
-import "ignaui/layout.css";
-// import "ignaui/apps.css";   // only if you use the Apps (Chat, Mail, Kanban…)`),
+import "ignaui/layout.css"`),
   ]),
   div({ class: "demo-example" }, [
     h3({ class: "demo-example-title" }, "3. Use components"),
@@ -201,8 +200,7 @@ Button({ onclick: () => toast(\`Hello \${name()}\`) }, "Greet");`),
     codeBlock(`import "ignaui/theme.css";
 import "./theme-custom.css";   // your overrides
 import "ignaui/components.css";
-import "ignaui/layout.css";
-// import "ignaui/apps.css";   // only if you use the Apps`),
+import "ignaui/layout.css"`),
     p({ class: "demo-example-desc", style: "margin-top:.75rem;" }, "Scope tokens to a section with any selector (or nested selectors). You can also apply .dark on any element to force dark mode for that subtree:"),
     codeBlock(`.sidebar {
   --primary: oklch(0.6 0.2 250);

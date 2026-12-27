@@ -9,18 +9,15 @@ Self-styling components for ignaJS. No Tailwind, no CSS-in-JS: semantic
 `ig-*` classes hide behind plain functions that return DOM nodes.
 
 Read when a prop is not listed here: `src/index.ts` (exports),
-`src/components/<name>.ts` (full props), `src/apps/<name>.ts` (the Apps:
-chat, mail, kanban…), `docs/components/<name>.ts` (live usage).
+`src/components/<name>.ts` (full props), `docs/components/<name>.ts` (live usage).
 
 ## Import
 
 ```ts
 import "ignaui/theme.css";      // tokens (:root + .dark)
 import "ignaui/components.css"; // component styles
-// import "ignaui/apps.css";     // Apps styles — only if you use the Apps
 import "ignaui/layout.css";     // optional Tailwind-like utilities
 import { Button, Dialog, toast, Toaster } from "ignaui";
-// import { Chat, Mail, Kanban } from "ignaui/apps"; // Apps-only entry (same names)
 ```
 
 In this repo: `import { ... } from "../src/index.ts"` (see `docs/main.ts`).
@@ -86,7 +83,6 @@ Component(props?, ...children) → Element
   `Progress({value: number|null, max})`.
 - `FileUpload({url?, accept, multiple, maxSize, onFilesChange, onUpload, size?, label?, hint?, hideList?})` — `size: "sm"|"default"|"lg"` makes the dropzone match Input/Button heights (input surface, single-line label + truncated hint) for form rows; omit for the standard dashed dropzone. The whole component accepts file drops; while dragging over it, a glow Aura wraps the zone as feedback.
 - `FileList({files, variant?: "rows"|"chips", size?, removable?, onRemove?, onDownload?})` — attachment/upload list on the shared file chip; `size` matches Input/Button (`sm` compact, `lg` roomier).
-- `FileManager({ entries, currentUser?, isAdmin?, initialFolderId?, folderId?, onFolderChange?, onEntriesChange?, layout?, onLayoutChange?, loading?, title?, fill?, onRefresh?, onOpen?, onUpload?, onCreateFolder?, onRename?, onDelete?, onRestore?, onMove?, onFavoriteChange?, onDownload? })` — Nextcloud-style file browser app composed from existing components (`Resizable`, `Tree`, `Breadcrumb`, `Toolbar`, `ContextMenu`, `DropdownMenu`, `Dialog`, `Drawer`, `FileUpload`, `Viewer`, `Markdown`, `HtmlContent`, `Empty`, `Skeleton`): sidebar locations + folder tree, breadcrumb, search/sort, grid/list views, selection actions, inline rename (F2), new folder/upload dialogs, drag files onto folders to move, desktop file drop, preview panel for images/audio/video/PDF/text/Markdown/HTML, favorites/recent/trash with restore/permanent delete and loading/empty states. Entries are `{ id, name, kind: "folder"|"file", parentId?, size?, mime?, modifiedAt?, url?, previewUrl?, content?, readOnly?, owner?, favorite?, trashed?, shared? }`. Plain array = uncontrolled local state; getter = controlled (`onEntriesChange` + specific callbacks). Per-user permissions: pass `currentUser` and stamp `owner` on entries — entries owned by other users become read-only (rename, trash, move and drag are gated); entries without an owner stay manageable. Pass `isAdmin: true` for admins: they manage every entry (ownership bypassed, `readOnly` still wins) and are the only ones who can empty the trash when `currentUser` is set. Helpers exported: `fileManagerKind`, `fileManagerIcon`, `fileManagerFolderChain`, `fileManagerFolderTree`, `fileManagerVisibleEntries`, `fileManagerUniqueName`, `fileManagerCanManage`, `fileManagerCanMove`, `fileManagerSubtreeIds`.
 - `Import({accept?, sheet?, delimiter?, header?, trim?, ...FileUploadProps, onImport, onError})` — FileUpload wrapper that parses CSV/XLSX into `{headers, data, sheet?, sheets?}`; Excel errors and unknown cell types are omitted. Helpers: `parseCsv(text, opts)`, `parseXlsx(bytes, opts)`, `parseImportFile(file, opts)`.
 - `InputOTP({length=6, value, onValueChange, mode: "numeric"|"alpha"|"alphanumeric", separatorAfter})`.
 - `Badge({value, dot, max, showZero, variant, position}, child)` — count/dot indicator attached to another element.
@@ -158,7 +154,6 @@ Component(props?, ...children) → Element
   (dependency-free OOXML writer); `downloadXlsx(filename, opts)` triggers the
   browser download. Rows can be objects (keyed by column key) or value arrays;
   numbers/booleans/Dates become typed cells.
-- `Kanban({title?, columns, draggable?, editable?, archivable?, confirmDelete?, onMove?, onCardClick?, searchable?, filterable?, query?, onQueryChange?, filters?, onFiltersChange?, collapsible?, onColumnsChange?})` — horizontal board of columns. Cards are `{id, title?, description?, tags?, avatar?, assignees?, dueDate?, priority?, checklist?, comments?, attachments?, cover?, footer?, disabled?, archived?}` (Deck-like metadata: assignee avatars, overdue dates, priority dot, checklist progress, counters, cover image). Columns are `{id, title?, cards?, color?, wipLimit?, archived?, class?}`; `wipLimit` shows count/limit and blocks drops into full columns. Cards drag on the shared native DnD base (auto-scroll near edges) plus long-press touch drag fallback, and move with keyboard Shift+Arrow keys while focused (live announcements); `onMove` resolves `{fromId, toColumnId, toIndex}` — apply with `moveKanbanCard(columns, move)`. `archivable: true` hides archived cards/columns and adds an archive dialog (restore) plus archive buttons; delete actions use a confirmation dialog unless `confirmDelete: false`. `editable` column headers get a ⋯ actions menu (rename inline, WIP limit editor, duplicate, archive cards, archive column, delete) plus color picker and drag reordering. `onCardClick(card, column, event)` makes cards focusable/clickable (Enter/Space included) and pairs with `KanbanCardDetail({card, open, onOpenChange, onUpdate?, editable?, onDelete?, confirmDelete?, currentUser?: AvatarProps, footer?})` — a Dialog that edits title, description (Markdown), priority, due date, cover, labels, assignees and checklist CRUD (add/edit/remove/reorder); when `onUpdate` is passed fields are editable and it also renders/edits `attachments` (FileItem[] via file picker) and `comments` (KanbanComment[] with author/time, currentUser stamps new comments); without `onUpdate` it is read-only. Helpers: `addKanbanCard(columns, columnId, card, index?)`, `updateKanbanCard(columns, cardId, patch)`, `removeKanbanCard(columns, cardId)`, `kanbanChecklistStats(checklist)`. `searchable` adds text search; `filterable` adds label/assignee/priority/due filters (state controllable via `query`/`filters` + onChange); `collapsible` adds column collapse buttons. `column.color` tints the track. `editable: true`: inline "+ Add card" per column, hover edit/delete card buttons, board header add-group/bulk-rename controls, column delete/soft-palette `ColorPicker` and drag reordering. Plain array → board owns state; getter → controlled via `onColumnsChange`.
 - `Tabs({items: [{value, label, content, disabled?, closable?}], variant:
   "default"|"line"|"boxed", value, onValueChange, closable, onClose})`.
 - `Accordion({items: [{value, title, content}], multiple?: boolean,
@@ -180,16 +175,6 @@ Component(props?, ...children) → Element
   `Pagination({page, pageCount, onPageChange, siblings, size: "sm"|"lg"})`.
 - `Resizable({first, second, orientation, defaultSize, min, max})`,
   `Carousel({slides, label, showControls, showDots})`.
-- `Dashboard({widgets, onWidgetsChange, catalog, editable, onOpen, defaultWidgets, columns, rowHeight, gap, title, toolbar, empty})` —
-  personal widget grid. `widgets` are `{id, type, x, y, w, h, title?, config?, locked?}` (plain JSON, persist as-is);
-  `catalog` registers `{id, title, icon?, defaultSize?, minSize?, maxSize?, defaultConfig?, getTitle?, render(widget, api), settings(widget, api)}`
-  types. Handles grid placement, pointer drag & resize (keyboard arrows move, Shift+arrows resize), collision
-  push/compaction, add palette, per-widget settings popover, lock/duplicate/remove and reset to `defaultWidgets`.
-  Built-ins: `appLinkWidget({check?})`, `kpiWidget()`, `noteWidget()`, `defaultDashboardCatalog()`. Helpers:
-  `resolveDashboardLayout()`, `moveDashboardWidget()`, `resizeDashboardWidget()`, `addDashboardWidget()`,
-  `removeDashboardWidget()`, `updateDashboardWidget()`, `compactDashboardWidgets()`, `findDashboardSpot()`,
-  `dashboardCollides()`. Plain array → the dashboard owns the layout; getter → controlled via `onWidgetsChange`.
-  Stacks to one column below 640px.
 - `Sidebar({items, header, footer, collapsed, onCollapsedChange, onSelect}, main)` — collapsible layout (`<aside>` + `<main>`); items are `{label, href?, icon?, active?, disabled?, badge?, onSelect?(event)}` (`items` also accepts a reactive getter). `onSelect(item, index, event)` fires for any enabled item after the item's own `onSelect(event)`; call `preventDefault()` on an item link to handle SPA navigation, and `active` sets `aria-current="page"`. `onCollapsedChange` reports the toggle.
   `Nav({start, center, end, sticky?})` — put any components in each slot; scroll-aware by default (sticky on; compacts once scrolled and shows a reading-progress line along the bottom edge).
   `NavigationMenu({items})`, `Menubar({menus})`.
@@ -197,49 +182,6 @@ Component(props?, ...children) → Element
 - `ScrollArea({orientation: "vertical"|"horizontal"|"both", ...attrs}, content…)` — scrollable viewport with a thin, theme-aware scrollbar; constrain its size via class/style (e.g. height).
 - `Toolbar({group?, ...attrs}, ...children)` — horizontal flex row with wrapping and gap. `group: true` renders a nested cluster that wraps as a unit and inherits the toolbar gap; separate clusters with `Separator({orientation: "vertical", decorative: true})`. Forward `role="toolbar"` and `aria-label` yourself; rest attributes pass to the container.
 - `Chart({type, data, x, y, band, line, height, tooltip, legend, zoom, animate, smooth, grid, stacked, horizontal, points?, colors?, formatY?, formatX?, onSelect?})` — canvas charts (line/area/bar/scatter/pie/donut). Multi-axis: `yAxis: "left"|"right"|"leftN"|"rightN"`. Plot bands: `band: {from,to,color,label?,axis?} | band[]`. Reference lines: `line: {value,axis?,color?,width?,label?,dash?} | line[]` (`axis` default `"left"`, or `"x"`).
-- `Chat({users, conversations, messages, calls?, callMedia?, currentUserId,
-  activeConversationId?, onActiveConversationChange?, onEvent?, autoMarkRead?,
-  readReceipts?, sendOnEnter?, maxAttachmentSize?, accept?, uploadFile?,
-  placeholder?, hasMore?, class?})` —
-  transport-agnostic corporate chat workspace built on Message, List, Avatar,
-  Dialog, Tabs, EmojiPicker and FileUpload. Supports direct/group chats, thread
-  panel with per-thread composer, participant/last-reply summary and unread
-  badges, per-message individual and group read receipts (popover with
-  readers/pending and timestamps), reactions, presence + last connection, group
-  creation/member/role management, pins, files, in-conversation search,
-  mentions, archived-conversation view/unarchive, and smart scrolling (sticks to
-  bottom only when appropriate, preserves position when prepending history).
-  Attachments upload through `uploadFile(file, { conversationId, threadId?,
-  userId })` returning `{ href, preview?, ... }` or a URL; image uploads render
-  as inline previews and other files as downloadable chips. Plain arrays seed
-  local state; getters are controlled. Every action emits a typed
-  `ChatClientEvent` through `onEvent`; pure helpers (`chatReceiptSummary`,
-  `markChatRead`, `toggleChatReaction`, `chatThreadSummary`, etc.) are exported
-  from `src/components/chat-model.ts` for backend/signal integration.
-  Audio/video calls use `calls` (backend truth: `ringing`/`active`/`ended`,
-  `startedBy`, `inviteeIds`, `participants`) and `callMedia(context)` returning a
-  `ChatCallConnection` (`connect`, `disconnect`, `setMicrophoneEnabled`,
-  `setCameraEnabled`, `setScreenShareEnabled`, `onStateChange`, `attachVideo`,
-  `detachVideo`). Chat provides header call buttons, group invitee selection,
-  incoming-call Dialog, active-call overlay with video tiles, mute/camera/
-  screen-share/minimize/hang-up controls and call system messages. Call events
-  are `call:start`, `call:accept`, `call:decline`, `call:leave` and
-  `call:invite`; helpers: `chatActiveCall`, `chatCallDuration`,
-  `chatCallInvited`, `createSimulatedCallConnection`.
-- `ignaui/livekit` — optional LiveKit adapter (peer `livekit-client`):
-  `createLiveKitCallMedia({serverUrl, token, roomName?, roomOptions?,
-  connectOptions?, autoPublish?, participants?, createRoom?})` returns a
-  `ChatCallMediaFactory` for `Chat({callMedia})`. `token({call, kind, userId,
-  identity, roomName})` must call your backend and return a token string or
-  `{token, serverUrl?, roomName?}`; the backend verifies call membership and
-  signs short-lived tokens (API keys stay server-side). `participants.userId`
-  maps LiveKit identities to app user ids (e.g. per-device identities),
-  `participants.identity` sets the local identity, `participants.avatar`
-  resolves tile avatars (defaults to attributes/metadata `avatar`). It connects
-  the Room, publishes mic (plus camera for video calls), syncs participants/
-  speaking/mute state, attaches camera and screen-share tracks to the overlay
-  videos, and surfaces token/connection/media errors in
-  `ChatCallMediaState.error`.
 - `Message({items, format?, live?, autoScroll?})` — conversation stack, always
   list-driven: each item is `{id?, kind?, align?, authorId?, showAvatar?, showHeader?,
   avatar?, header?, time?, variant?, edited?, deleted?, typing?, streaming?,
@@ -290,16 +232,6 @@ Component(props?, ...children) → Element
   `time: true` adds an hour slider (0–23h, step 1h) below the grid; picked
   dates carry the hour. CalendarRange/DatePickerRange show one slider per
   endpoint.
-- `Scheduler({view, date, events, calendars, calendarId, onCalendarChange, tags, onTagsChange, visibleCalendars, onVisibleCalendarsChange, onCalendarUpdate, weekStartsOn, startHour, endHour, agendaDays, snapMinutes, defaultDuration, fields, locale, editable, onRangeChange, onEventSave, onEventDelete, onEventClick, onSlotClick})`
-  — full calendar (month/week/day/year/agenda). `events`: `{id,title,description?,start,end?,allDay?,tags?,calendarId?,readonly?,data?}`
-  plus reserved JSCalendar fields (`timeZone?`, `location?`, `status?`, `freeBusy?`, `privacy?`, `reminders?`, `attendees?`, `recurrence?`, `recurrenceId?`).
-  Event background always comes from the calendar color; a colored tag paints the event side accent (border-left).
-  `calendars`: `{id,name,color?,readOnly?,timeZone?}[]` enables the calendar picker and calendar colors; `onRangeChange(range)`
-  reports the visible window (`start` inclusive, `end` exclusive) for loading events from a backend (JMAP/CalDAV).
-  The toolbar tools menu manages the tag catalog (`tags`: `{label,color?}[]`, toggle buttons in the editor), calendar name/color
-  (`onCalendarUpdate` for non-read-only calendars) and which calendars are visible (`visibleCalendars`).
-  Editable by default (drag with confirm, resize in week/day, range create); wire `onEventSave`/`onEventDelete` to persist.
-  Multi-day events render as a single spanning bar in month view. `weekStartsOn` defaults to 1 (Monday).
 
 ## Helpers & i18n
 

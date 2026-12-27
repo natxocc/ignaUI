@@ -37,6 +37,7 @@ export function Tooltip(props: TooltipProps, ...kids: Child[]): Element {
     side,
     sideOffset,
     focusOnOpen: false,
+    wrap: false,
   });
 
   const unbindHover = bindHover(

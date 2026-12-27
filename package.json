@@ -23,14 +23,8 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
-    "./apps": {
-      "types": "./dist/apps/index.d.ts",
-      "import": "./dist/apps/index.js",
-      "default": "./dist/apps/index.js"
-    },
     "./theme.css": "./dist/css/theme.css",
     "./components.css": "./dist/css/components.css",
-    "./apps.css": "./dist/css/apps.css",
     "./layout.css": "./dist/css/layout.css",
     "./lang": {
       "types": "./dist/lang/index.d.ts",
@@ -41,11 +35,6 @@
       "types": "./dist/components/request.d.ts",
       "import": "./dist/components/request.js",
       "default": "./dist/components/request.js"
-    },
-    "./livekit": {
-      "types": "./dist/livekit.d.ts",
-      "import": "./dist/livekit.js",
-      "default": "./dist/livekit.js"
     }
   },
   "sideEffects": [
@@ -65,19 +54,12 @@
     "build:docs": "bun run scripts/build-docs.ts"
   },
   "peerDependencies": {
-    "ignajs": "^1.0.2",
-    "livekit-client": "^2.0.0"
-  },
-  "peerDependenciesMeta": {
-    "livekit-client": {
-      "optional": true
-    }
+    "ignajs": "^1.0.2"
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",
     "@types/bun": "latest",
     "happy-dom": "^21.0.4",
-    "livekit-client": "^2.26.3",
     "typescript": "^5.9.3"
   }
 }

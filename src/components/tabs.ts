@@ -1,4 +1,4 @@
-import { effect, h, unmount } from "ignajs";
+import { effect, h, unmount, untrack } from "ignajs";
 import { readProp } from "../core/props.ts";
 import type { Child, PropValue } from "ignajs";
 import { cn, mergeClass } from "../core/cn.ts";
@@ -209,11 +209,17 @@ export function Tabs(props: TabsProps): Element {
       items.forEach((item, index) => {
         let el = cache.get(item.value);
         if (!el) {
-          el = h(
-            "div",
-            { class: "ig-tabs-panel", role: "tabpanel", tabindex: "0" },
-            item.content,
-          ) as HTMLElement;
+          // Create content outside this cache effect's ownership: the panel
+          // stays alive across tab switches (this effect re-runs for visibility)
+          // and is disposed by unmount(el) when its tab is removed.
+          el = untrack(
+            () =>
+              h(
+                "div",
+                { class: "ig-tabs-panel", role: "tabpanel", tabindex: "0" },
+                item.content,
+              ) as HTMLElement,
+          );
           cache.set(item.value, el);
         }
         el.id = `${base}-panel-${index}`;

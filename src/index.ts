@@ -29,12 +29,13 @@ export type {
   ImportValue,
 } from "./core/tabular.ts";
 export { normalizeHex, DEFAULT_COLOR } from "./core/color.ts";
-export { fold } from "./core/text.ts";
+export { fold, escapeHtml } from "./core/text.ts";
 export { clamp } from "./core/math.ts";
 export { readProp, propGetter } from "./core/props.ts";
 export { useStateValue } from "./core/state.ts";
 export type { StateControls } from "./core/state.ts";
 export { isChildArg } from "./core/args.ts";
+export { onCleanup, uid } from "./primitives/dom.ts";
 // i18n state auto-registers its built-in dictionaries on first import.
 export { locale, addLang, t } from "./lang/index.ts";
 export {
@@ -177,7 +178,7 @@ export { Markdown } from "./components/markdown.ts";
 export type { MarkdownProps } from "./components/markdown.ts";
 export { List } from "./components/list.ts";
 export type { ListProps, ListItem, ListSection } from "./components/list.ts";
-export { Item } from "./components/item.ts";
+export { Item, renderListTag } from "./components/item.ts";
 export type { ItemContentProps, ItemProps, ListTag, ListTagInput } from "./components/item.ts";
 export { Indicator } from "./components/indicator.ts";
 export type { IndicatorProps, IndicatorVariant, IndicatorSize } from "./components/indicator.ts";
@@ -349,7 +350,17 @@ export type { SplitButtonProps } from "./components/split-button.ts";
 export { Chart } from "./components/chart.ts";
 export type { ChartProps, ChartType, ChartSeriesDef, ChartPointEvent, ChartBand, ChartLine, ChartYAxisId } from "./components/chart-types.ts";
 
-export { createDnd, dropPosition, reorder, reorderById, moveTreeItem, isDescendantId } from "./core/dnd.ts";
+export {
+  createDnd,
+  dropPosition,
+  reorder,
+  reorderById,
+  moveTreeItem,
+  isDescendantId,
+  getCurrentDragId,
+  markDrop,
+  clearDropMarks,
+} from "./core/dnd.ts";
 export type { DropPosition, DragMove, TreeNodeLike, DndOptions, DndHandlers } from "./core/dnd.ts";
 export { Drag } from "./components/drag.ts";
 export type { DragProps } from "./components/drag.ts";
@@ -364,6 +375,5 @@ export { HtmlContent } from "./components/html-content.ts";
 export type { HtmlContentProps } from "./components/html-content.ts";
 export { FileList } from "./components/file-list.ts";
 export type { FileListProps } from "./components/file-list.ts";
-
-// Apps (Dashboard, Kanban, Gantt, Chat, Mail, FileManager, History, Notifier, Scheduler)
-export * from "./apps/index.ts";
+export { FileChip } from "./components/_file-chip.ts";
+export type { FileChipProps, FileStatus } from "./components/_file-chip.ts";

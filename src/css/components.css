@@ -2,8 +2,6 @@
    ignaui — component styles
    Import after theme.css. All classes are prefixed `ig-` and are an
    implementation detail: components apply their own styles.
-   The Apps (Chat, Dashboard, Gantt, History, Kanban, Mail, Notifier,
-   Scheduler) live in apps.css — import it after this file.
    ========================================================================== */
 
 /* ---- Motion base ---------------------------------------------------------
