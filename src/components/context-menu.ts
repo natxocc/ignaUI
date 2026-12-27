@@ -37,8 +37,15 @@ export function ContextMenu(props: ContextMenuProps): Element {
     focusOnOpen: true,
   });
 
+  const hasItems = (): boolean => {
+    const current = typeof items === "function" ? (items as () => MenuEntry[])() : items;
+    return Array.isArray(current) && current.length > 0;
+  };
+
   const disposeContextMenu = listen(trigger, "contextmenu", ((e: Event) => {
     const me = e as MouseEvent;
+    // No entries: leave the event untouched so the browser's native menu shows.
+    if (!hasItems()) return;
     me.preventDefault();
     point.x = me.clientX;
     point.y = me.clientY;
@@ -48,6 +55,7 @@ export function ContextMenu(props: ContextMenuProps): Element {
   const disposeKey = listen(trigger, "keydown", ((e: Event) => {
     const ke = e as KeyboardEvent;
     if (ke.key !== "ContextMenu" && !(ke.shiftKey && ke.key === "F10")) return;
+    if (!hasItems()) return;
     ke.preventDefault();
     const r = (trigger as HTMLElement).getBoundingClientRect();
     point.x = r.left + 8;
