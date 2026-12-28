@@ -25,7 +25,7 @@ return Code({ language: "ts", lineNumbers: true }, "function fibonacci(n: number
       label: "With copy button",
       code: `// import { Code } from "ignaui";
 
-return Code({ language: "json", copyable: true, title: "package.json" }, '{\\n  "name": "ignaui",\\n  "version": "1.0.0",\\n  "type": "module"\\n}');`,
+return Code({ language: "json", copyable: true, title: "package.json" }, '{\\n  "name": "ignaui",\\n  "version": "1.0.1",\\n  "type": "module"\\n}');`,
     },
     {
       id: "full-featured",
