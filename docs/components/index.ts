@@ -14,6 +14,7 @@ import { cardPage } from "./card.ts";
 import { carouselPage } from "./carousel.ts";
 import { chartPage } from "./chart.ts";
 import { checkboxPage } from "./checkbox.ts";
+import { codePage } from "./code.ts";
 import { collapsiblePage } from "./collapsible.ts";
 import { comboboxPage } from "./combobox.ts";
 import { commandPage } from "./command.ts";
@@ -110,6 +111,7 @@ export const pages: ComponentPage[] = [
   carouselPage,
   chartPage,
   checkboxPage,
+  codePage,
   collapsiblePage,
   colorPage,
   colorPickerPage,

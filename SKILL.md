@@ -200,6 +200,7 @@ Component(props?, ...children) → Element
   chat states. `live` adds `role="log"`/`aria-live`; `autoScroll` keeps a
   scrollable Message pinned to the newest item.
 - `Markdown({content})` — renders a small, safe Markdown subset (headings, paragraphs, emphasis, code, lists, quotes, links) as DOM nodes; raw HTML is shown as text. Reactive `content` getters re-render.
+- `Code({language, lineNumbers?, copyable?, title?}, code)` — displays code with basic syntax highlighting (JS, TS, JSON, CSS, HTML). Zero dependencies; regex-based highlighting covers keywords, strings, numbers, comments. `language`: `"ts"|"js"|"javascript"|"typescript"|"json"|"css"|"html"|"xml"`. `lineNumbers: true` shows gutter. `copyable: true` adds copy button. `title` shows filename in header bar.
 - `Spinner({variant: "typing"})` — three bouncing dots for chat typing rows (`role="status"`); `label` is aria-only in every variant.
 - `Fab({direction?, visible?, label?, scrollTop?}, children?)` — circular floating arrow button primitive (ScrollTop is built on it). No position of its own; place it via class/styles. `scrollTop: true | number` switches to back-to-top mode; `ScrollTop({threshold=400})` is the ready-made variant of that mode (same threshold semantics, different prop name).
 - `Trace({items: [{icon, title, description, status}]})`,
