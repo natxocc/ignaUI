@@ -22,6 +22,8 @@ import type { MenuEntry } from "./menu.ts";
 import { Pagination } from "./pagination.ts";
 import { Select } from "./select.ts";
 import type {
+  DataTableAction,
+  DataTableActionContext,
   DataTableBatchEdit,
   DataTableCellRef,
   DataTableCellStyle,
@@ -59,6 +61,8 @@ import {
 } from "./data-table-utils.ts";
 
 export type {
+  DataTableAction,
+  DataTableActionContext,
   DataTableBatchChange,
   DataTableBatchEdit,
   DataTableCellRef,
@@ -174,6 +178,7 @@ export function DataTable<Row = Record<string, unknown>>(
     expandedContent,
     expandMultiple = false,
     title,
+    actions,
     onSave,
     cellSelection = true,
     filterKey,
@@ -2853,6 +2858,97 @@ export function DataTable<Row = Record<string, unknown>>(
     ]);
   };
 
+  /* ---- custom actions -------------------------------------------------- */
+
+  const actionContext = (): DataTableActionContext<Row> => {
+    const selection = selectionData();
+    return {
+      rows: selection.rows,
+      rowIndexes: selection.rowIndexes,
+      selection,
+      filteredRows: sortedRows().map((x) => x.row),
+      allRows: getRows(),
+      clearSelection: () => {
+        selectedRows(new Set());
+        anchor(null);
+        focus(null);
+        fireSelection();
+      },
+    };
+  };
+
+  const isActionDescriptor = (value: unknown): value is DataTableAction<Row> =>
+    value != null &&
+    typeof value === "object" &&
+    typeof (value as { nodeType?: unknown }).nodeType !== "number" &&
+    !Array.isArray(value) &&
+    ("label" in value || "onClick" in value || "icon" in value);
+
+  const customActions = (): Child[] => {
+    if (actions == null || actions === false) return [];
+    const list: unknown[] = Array.isArray(actions) ? actions : [actions];
+    const out: Child[] = [];
+    let ctxCache: DataTableActionContext<Row> | null = null;
+    const ctx = () => (ctxCache ??= actionContext());
+    for (const item of list) {
+      if (!isActionDescriptor(item)) {
+        if (Array.isArray(item)) out.push(...(item as Child[]));
+        else out.push(item as Child);
+        continue;
+      }
+      const action = item;
+      const context = ctx();
+      const visible =
+        typeof action.visible === "function"
+          ? action.visible(context)
+          : action.visible;
+      if (visible === false) continue;
+      const disabled =
+        typeof action.disabled === "function"
+          ? action.disabled(context)
+          : action.disabled;
+      const label = action.label;
+      const iconNode =
+        action.icon == null
+          ? null
+          : typeof action.icon === "string"
+            ? Icon({ name: action.icon, size: 16 })
+            : action.icon;
+      const text =
+        action.text !== undefined
+          ? action.text
+          : iconNode
+            ? null
+            : label;
+      const iconOnly = iconNode != null && (text == null || text === "");
+      const variant = action.variant ?? (iconOnly ? "ghost" : "default");
+      const btn = Button(
+        {
+          variant,
+          size: action.size ??
+            (iconOnly
+              ? "icon"
+              : size === "default"
+                ? undefined
+                : size),
+          class: cn(
+            action.danger ? "ig-dt-action-danger" : undefined,
+            action.class,
+          ),
+          disabled: disabled || undefined,
+          "aria-label": label,
+          onclick: () => action.onClick?.(actionContext()),
+        },
+        iconNode,
+        iconOnly ? null : text,
+      );
+      out.push(
+        iconOnly ? Tooltip({ trigger: btn, side: "bottom" }, label) : btn,
+      );
+    }
+    return out;
+  };
+
   const actionsBar = Toolbar({ class: "ig-dt-actions" }, [
     Toolbar({ group: true, class: "ig-dt-actions-left" }, [
       () => {
@@ -2934,7 +3030,7 @@ export function DataTable<Row = Record<string, unknown>>(
             }),
           );
         }
-        return icons;
+        return [...icons, ...customActions()];
       },
     ]),
     h("div", { class: "ig-dt-actions-center" }, () =>

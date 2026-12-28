@@ -350,6 +350,56 @@ return DataTable({
 });`,
     },
     {
+      id: "custom-actions",
+      label: "Custom actions",
+      code: `// import { signal } from "ignajs";
+// import { exposeTags } from "ignajs/tags"; // call exposeTags() once
+// import { DataTable } from "ignaui";
+
+const rows = signal([
+  { id: 1, name: "Ana", role: "Admin", team: "Platform" },
+  { id: 2, name: "Luis", role: "Editor", team: "Design" },
+  { id: 3, name: "Marta", role: "Viewer", team: "Ops" },
+  { id: 4, name: "Tom", role: "Editor", team: "Platform" },
+]);
+
+const columns = [
+  { key: "name", header: "Name", sortable: true, filter: "text" },
+  { key: "role", header: "Role", sortable: true, filter: "text" },
+  { key: "team", header: "Team", sortable: true, filter: "text" },
+];
+
+const status = signal("Select one or more rows.");
+
+return div({ class: "grid gap-2" }, [
+  DataTable({
+    columns,
+    rows,
+    rowKey: (row) => row.id,
+    select: "multiple",
+    actions: [
+      {
+        label: "Archive selected",
+        icon: "archive",
+        danger: true,
+        visible: (ctx) => ctx.rows.length > 0,
+        onClick: (ctx) => {
+          status("Archived " + ctx.rows.length + " row(s): " + ctx.rows.map((r) => r.name).join(", "));
+          ctx.clearSelection();
+        },
+      },
+      {
+        label: "Summary",
+        text: "Summary",
+        variant: "outline",
+        onClick: (ctx) => status("Filtered: " + ctx.filteredRows.length + " · Total: " + ctx.allRows.length),
+      },
+    ],
+  }),
+  p({ class: "demo-desc" }, () => status()),
+]);`,
+    },
+    {
       id: "row-drag",
       label: "Drag rows",
       code: `// import { signal } from "ignajs";
@@ -474,6 +524,18 @@ return DataTable({
     { name: "groupBy", type: "string[]", description: "Multilevel grouping rendered as an expandable tree." },
     { name: "filterKey / filterPlaceholder", type: "string", description: "Restrict the global filter to one key; placeholder text." },
     { name: "title", type: "Child", description: "Title shown centered in the actions bar. Handy for master-detail to label each nested table (e.g. title: () => \"Receipts — \" + policy.id)." },
+    { name: "actions", type: "DataTableAction<Row>[] | Child | Child[]", description: "Custom buttons appended to the actions bar. Descriptor actions receive a context with selected rows and table data; raw Child elements are rendered as-is.", of: [
+      { name: "label", type: "string | (() => string)", description: "Accessible name and tooltip; also visible text when no icon/text is set." },
+      { name: "icon", type: "IconName | Child", description: "Built-in icon name or custom icon node. Without text, renders an icon-only button with tooltip." },
+      { name: "text", type: "Child", description: "Visible button text (defaults to label for text buttons)." },
+      { name: "onClick", type: "(context) => void", description: "Click handler. context = { rows, rowIndexes, selection, filteredRows, allRows, clearSelection }." },
+      { name: "variant", type: "ButtonVariant", description: "Button variant (default: ghost for icon-only, default for text)." },
+      { name: "size", type: "ButtonSize", description: "Button size (icon-only defaults to icon)." },
+      { name: "danger", type: "boolean", description: "Red danger styling." },
+      { name: "disabled", type: "boolean | (context) => boolean", description: "Disable statically or from the current context." },
+      { name: "visible", type: "boolean | (context) => boolean", description: "Hide statically or from the current context." },
+      { name: "class", type: "string", description: "Extra CSS class for the button." },
+    ] },
     { name: "stickyHeader", type: "boolean", default: "true", description: "Keep the header visible while scrolling vertically." },
     { name: "empty", type: "Child", description: "Content shown when there are no rows." },
     { name: "loading", type: "boolean | (() => boolean)", description: "Shows the loading state." },

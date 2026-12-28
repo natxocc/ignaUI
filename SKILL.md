@@ -118,7 +118,7 @@ Component(props?, ...children) → Element
 - `DataTable({columns, rows, mode: "virtual"|"pagination", size: "sm"|"default"|"lg",
   height=420, pageSize=20, pin: ["name"], autofit=true,
   select: "single"|"multiple", cellSelection=true, groupBy, rowKey, title, empty?, loading?,
-  expandable=false, canExpand?, expandedContent?, expandMultiple=false,
+  actions?, expandable=false, canExpand?, expandedContent?, expandMultiple=false,
   onSelectionChange, onRowAction, onFilterChange, onSortChange})` (alias `DataGrid`) — virtual scroll (default) or paginated
   leaf rows, fixed row heights, sticky header, Excel-like cell range
   selection (drag, arrows + Shift, Ctrl/Cmd+C, Ctrl/Cmd+Shift+C copies with
@@ -128,7 +128,14 @@ Component(props?, ...children) → Element
   width, hide, move) and CSV/XLSX export. Status bar
   shows rows/range and numeric stats (Min/Max/Avg/Sum/Count) for selected
   ranges. Toolbar/filter/pagination controls follow table `size`.
-  `title` renders centered in the actions bar. Master-detail:
+  `title` renders centered in the actions bar. `actions` appends custom buttons
+  to the actions bar: descriptor objects `{ label, icon?, text?, onClick?(ctx),
+  variant?, size?, danger?, disabled?, visible?, class? }` receive
+  `ctx = { rows, rowIndexes, selection, filteredRows, allRows, clearSelection }`
+  (selected rows, source indexes, full selection, filtered/sorted rows, all
+  rows); `icon`-only descriptors render tooltip icon buttons, and raw `Child`
+  entries render as-is. `visible`/`disabled` accept booleans or `(ctx) => boolean`.
+  Master-detail:
   `expandable` adds a chevron column and renders `expandedContent(row)` below
   an expanded row (lazy, kept mounted while expanded); `canExpand(row)` gates
   per row, `expandMultiple` allows several open rows (default accordion).

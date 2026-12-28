@@ -1,4 +1,6 @@
 import type { Child, PropValue } from "ignajs";
+import type { ButtonSize, ButtonVariant } from "./button.ts";
+import type { IconName } from "./icon.ts";
 
 export type DataTableSize = "sm" | "default" | "lg";
 export type DataTableMode = "virtual" | "pagination";
@@ -172,6 +174,46 @@ export interface DataTableSelection<Row = Record<string, unknown>> {
   count: number;
 }
 
+/** Context passed to custom DataTable actions (`actions` prop). */
+export interface DataTableActionContext<Row = Record<string, unknown>> {
+  /** Currently selected rows (checkboxes and/or cell range). */
+  rows: Row[];
+  /** Original indexes of `rows` in the source array. */
+  rowIndexes: number[];
+  /** Full selection descriptor (rows, cells, columns, range, count). */
+  selection: DataTableSelection<Row>;
+  /** Rows passing the current filters, in the current sort order. */
+  filteredRows: Row[];
+  /** Every source row. */
+  allRows: Row[];
+  /** Clears checkbox and cell selection. */
+  clearSelection: () => void;
+}
+
+/** A custom button rendered in the DataTable actions bar. */
+export interface DataTableAction<Row = Record<string, unknown>> {
+  /** Accessible name and tooltip; also the visible text when no `icon`/`text` is set. */
+  label: string | (() => string);
+  /** Built-in icon name or custom icon Child. Without `text`, renders an icon-only button with tooltip. */
+  icon?: IconName | Child;
+  /** Visible button text. Defaults to `label` for text buttons; omit with `icon` for icon-only. */
+  text?: Child;
+  /** Called on click with the current selection/rows context. */
+  onClick?: (context: DataTableActionContext<Row>) => void;
+  /** Button variant. Defaults to "ghost" for icon-only buttons, "default" for text buttons. */
+  variant?: ButtonVariant;
+  /** Button size. Icon-only buttons default to "icon". */
+  size?: ButtonSize;
+  /** Red danger styling. */
+  danger?: boolean;
+  /** Disable the button statically or from the current context. */
+  disabled?: boolean | ((context: DataTableActionContext<Row>) => boolean);
+  /** Hide the button statically or from the current context. Default true. */
+  visible?: boolean | ((context: DataTableActionContext<Row>) => boolean);
+  /** Extra CSS class for the button. */
+  class?: string;
+}
+
 export interface DataTableProps<Row = Record<string, unknown>> {
   columns: DataTableColumn<Row>[];
   rows: Row[] | (() => Row[]);
@@ -214,6 +256,11 @@ export interface DataTableProps<Row = Record<string, unknown>> {
   expandMultiple?: boolean;
   /** Title shown centered in the actions bar. */
   title?: Child;
+  /** Custom buttons appended to the actions bar. Use action descriptors
+   * (`{ label, icon?, onClick: (ctx) => … }`) for context-aware buttons
+   * (selected rows, indexes, full selection, filtered/all rows), or pass raw
+   * `Child` buttons/nodes to render as-is. */
+  actions?: DataTableAction<Row>[] | Child | Child[];
   /** Emitted when an inline edit is committed. `original` is null for a new row
    * created from the "+" action, otherwise the untouched source row. */
   onSave?: (row: Row, original: Row | null) => void;

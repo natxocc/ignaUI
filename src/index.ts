@@ -299,6 +299,8 @@ export type { CarouselProps } from "./components/carousel.ts";
 export { DataTable, DataGrid } from "./components/data-table.ts";
 export type {
   DataTableProps,
+  DataTableAction,
+  DataTableActionContext,
   DataTableCellStyle,
   DataTableRowStyle,
   DataTableColumn,
