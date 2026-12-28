@@ -87,6 +87,42 @@ describe("TokenInput", () => {
     root.remove();
   });
 
+  test("keeps suggestions reachable after picking an option", async () => {
+    const values = signal<string[]>([]);
+    const root = TokenInput({
+      value: () => values(),
+      onValueChange: (next) => values(next),
+      suggestions: [
+        { value: "1", label: "Uno" },
+        { value: "2", label: "Dos" },
+      ],
+    });
+    document.body.appendChild(root);
+    const input = root.querySelector<HTMLInputElement>(".ig-token-input-field")!;
+    const panel = root.querySelector<HTMLElement>(".ig-token-panel")!;
+
+    input.focus();
+    await wait();
+    expect(panel.style.display).not.toBe("none");
+
+    root.querySelector<HTMLButtonElement>(".ig-token-option")!.click();
+    await wait();
+    expect(values()).toEqual(["1"]);
+    // Picking one option must not close the list while options remain.
+    expect(panel.style.display).not.toBe("none");
+    expect(root.querySelector(".ig-token-option")?.textContent).toContain("Dos");
+
+    // Clicking an already-focused field reopens a dismissed panel.
+    key(input, "Escape");
+    await wait();
+    expect(panel.style.display).toBe("none");
+    input.click();
+    await wait();
+    expect(panel.style.display).not.toBe("none");
+
+    root.remove();
+  });
+
   test("supports uncontrolled usage and keyboard navigation", async () => {
     const root = TokenInput({
       suggestions: [

@@ -219,6 +219,11 @@ export function TokenInput(props: TokenInputProps): Element {
     onfocus: () => {
       if (!isDisabled()) open(true);
     },
+    onclick: () => {
+      // Keep the panel reachable after picking a token: the field stays
+      // focused, so a second click would not fire `focus` again.
+      if (!isDisabled()) open(true);
+    },
     onblur: (e: FocusEvent) => {
       const root = (e.currentTarget as HTMLElement).closest(".ig-token-input");
       const next = e.relatedTarget as Node | null;
@@ -248,7 +253,6 @@ export function TokenInput(props: TokenInputProps): Element {
           onmousedown: (e: MouseEvent) => e.preventDefault(),
           onclick: () => {
             add(item.value, true);
-            open(false);
           },
         }, item.label ? `${item.label} · ${item.value}` : item.value),
       ),
@@ -269,6 +273,7 @@ export function TokenInput(props: TokenInputProps): Element {
               (e.currentTarget as HTMLElement)
                 .querySelector<HTMLInputElement>(".ig-token-input-field")
                 ?.focus();
+              if (!isDisabled()) open(true);
             }
           },
         },
