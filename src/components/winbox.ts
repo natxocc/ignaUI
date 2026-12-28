@@ -182,11 +182,12 @@ export function Winbox(props: WinboxProps, ...kids: Child[]): Element {
     Math.min(defaultSize?.height ?? 360, Math.max(1, viewportHeight() - margin * 2)),
   );
 
+  const cascade = defaultPosition ? 0 : windowStack.length % 10;
   const posX = signal(
-    defaultPosition?.x ?? Math.round((viewportWidth() - initialWidth) / 2),
+    defaultPosition?.x ?? Math.round((viewportWidth() - initialWidth) / 2) + cascade * 28,
   );
   const posY = signal(
-    defaultPosition?.y ?? Math.round((viewportHeight() - initialHeight) / 2),
+    defaultPosition?.y ?? Math.round((viewportHeight() - initialHeight) / 2) + cascade * 28,
   );
   const boxWidth = signal(initialWidth);
   const boxHeight = signal(initialHeight);
