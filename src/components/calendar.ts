@@ -32,8 +32,10 @@ const calendarStyles = cva("ig-calendar", {
 export interface CalendarProps {
   value?: PropValue<Date | null>;
   onValueChange?: (date: Date) => void;
-  /** Month shown initially (defaults to today). */
+  /** Month shown initially (defaults to the value's month, or today). */
   defaultMonth?: Date;
+  /** When this becomes true, snap the month view back to the current value. */
+  open?: PropValue<boolean>;
   /** First day of the week (0 = Sunday … 6 = Saturday). Default 0. */
   weekStartsOn?: WeekStart | (() => WeekStart);
   locale?: string;
@@ -50,8 +52,10 @@ export interface CalendarProps {
 export interface CalendarRangeProps {
   value?: PropValue<DateRange | null>;
   onValueChange?: (range: DateRange) => void;
-  /** Month shown initially (defaults to today). */
+  /** Month shown initially (defaults to the value's month, or today). */
   defaultMonth?: Date;
+  /** When this becomes true, snap the month view back to the current value. */
+  open?: PropValue<boolean>;
   /** First day of the week (0 = Sunday … 6 = Saturday). Default 0. */
   weekStartsOn?: WeekStart | (() => WeekStart);
   locale?: string;
@@ -71,6 +75,36 @@ const withHour = (d: Date, hour: number): Date => {
   copy.setHours(hour, 0, 0, 0);
   return copy;
 };
+
+/**
+ * Month-view signal seeded from `defaultMonth`, then the current value, then
+ * today. When `open` is provided, every closed -> open transition snaps the
+ * view back to the current value (or `defaultMonth`/today when empty) without
+ * interfering with in-session navigation.
+ */
+function monthView(
+  defaultMonth: Date | undefined,
+  anchor: () => Date | null,
+  open?: PropValue<boolean>,
+): { read: () => Date; write: (next: Date) => void } {
+  const firstOfMonth = (date: Date): Date =>
+    new Date(date.getFullYear(), date.getMonth(), 1);
+  const current = (): Date | null => untrack(anchor);
+  const view = signal(firstOfMonth(defaultMonth ?? current() ?? new Date()));
+
+  if (open) {
+    let wasOpen = false;
+    effect(() => {
+      const isOpen = readProp(open);
+      if (isOpen && !wasOpen) {
+        view(firstOfMonth(current() ?? defaultMonth ?? new Date()));
+      }
+      wasOpen = isOpen;
+    });
+  }
+
+  return { read: view, write: (next) => view(firstOfMonth(next)) };
+}
 
 /** Value equality used to avoid overwriting an in-progress range. */
 export const sameRange = (
@@ -299,6 +333,7 @@ export function Calendar(props: CalendarProps = {}): Element {
     value,
     onValueChange,
     defaultMonth,
+    open,
     weekStartsOn = 0,
     locale,
     min,
@@ -314,8 +349,7 @@ export function Calendar(props: CalendarProps = {}): Element {
     null,
     onValueChange ? (v) => v !== null && onValueChange(v) : undefined,
   );
-  const base = defaultMonth ?? new Date();
-  const view = signal(new Date(base.getFullYear(), base.getMonth(), 1));
+  const view = monthView(defaultMonth, () => selected.read(), open);
 
   // Hour of day for the picked date; follows external value changes too.
   // Untracked seed read: construction must not subscribe the caller's scope.
@@ -332,7 +366,7 @@ export function Calendar(props: CalendarProps = {}): Element {
 
   const renderGrid = (): Element =>
     monthGrid({
-      view: view(),
+      view: view.read(),
       weekStartsOn: weekStart(),
       locale,
       min,
@@ -347,8 +381,8 @@ export function Calendar(props: CalendarProps = {}): Element {
     { ...rest, class: mergeClass(calendarStyles({ size }), cls) },
     [
       calendarNav({
-        getView: view,
-        setView: (next) => view(next),
+        getView: view.read,
+        setView: view.write,
         locale,
       }),
       h(
@@ -390,6 +424,7 @@ export function CalendarRange(props: CalendarRangeProps = {}): Element {
     value,
     onValueChange,
     defaultMonth,
+    open,
     weekStartsOn = 0,
     locale,
     min,
@@ -407,8 +442,14 @@ export function CalendarRange(props: CalendarRangeProps = {}): Element {
   const selected = signal<DateRange | null>(
     untrack(() => (controlled ? (value as () => DateRange | null)() : (value ?? null))),
   );
-  const base = defaultMonth ?? new Date();
-  const view = signal(new Date(base.getFullYear(), base.getMonth(), 1));
+  const view = monthView(
+    defaultMonth,
+    () => {
+      const current = selected();
+      return current?.from ?? current?.to ?? null;
+    },
+    open,
+  );
   const hovered = signal<Date | null>(null);
 
   // Hour of day per endpoint; follows external value changes too. Seed reads are
@@ -474,7 +515,7 @@ export function CalendarRange(props: CalendarRangeProps = {}): Element {
 
   const renderGrid = (): Element =>
     monthGrid({
-      view: view(),
+      view: view.read(),
       weekStartsOn: weekStart(),
       locale,
       min,
@@ -523,8 +564,8 @@ export function CalendarRange(props: CalendarRangeProps = {}): Element {
     },
     [
       calendarNav({
-        getView: view,
-        setView: (next) => view(next),
+        getView: view.read,
+        setView: view.write,
         locale,
       }),
       h(

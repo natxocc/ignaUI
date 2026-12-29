@@ -39,8 +39,8 @@ export interface PickerShellOptions<T> {
   value: () => T;
   /** Builds the default trigger button when no custom trigger is provided. */
   renderDefaultTrigger: (state: PickerTriggerState<T>) => Element;
-  /** Builds the popover panel once; `close` closes the popover. */
-  panel: (close: () => void) => HTMLElement;
+  /** Builds the popover panel once; `close` closes it and `open` reads visibility. */
+  panel: (close: () => void, open: () => boolean) => HTMLElement;
 }
 
 /**
@@ -73,7 +73,7 @@ export function pickerShell<T>(options: PickerShellOptions<T>): Element {
       if (trigger) return trigger;
       return renderDefaultTrigger(state);
     },
-    content: (api) => panel(() => api.setOpen(false)),
+    content: (api) => panel(() => api.setOpen(false), api.open),
     open,
     onOpenChange,
     side,

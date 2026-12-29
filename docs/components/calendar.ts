@@ -124,7 +124,8 @@ return div({ class: "flex flex-wrap gap-6 items-start" }, [
   usage: "Calendar({ PROPS, EVENTS }) · CalendarRange({ PROPS, EVENTS })",
   props: [
     { name: "value", type: "Date | null | (() => …)", description: "Controlled or initial date (CalendarRange uses DateRange | null)." },
-    { name: "defaultMonth", type: "Date", description: "Month shown initially (defaults to today)." },
+    { name: "defaultMonth", type: "Date", description: "Month shown initially (defaults to the value's month, or today)." },
+    { name: "open", type: "boolean | (() => …)", description: "When it becomes true, snaps the displayed month back to the current value." },
     { name: "weekStartsOn", type: "0..6 | (() => …)", default: "0", description: "First day of the week; 0 = Sunday." },
     { name: "locale", type: "string", description: "Locale used for month/weekday labels." },
     { name: "min / max", type: "Date", description: "Selectable date bounds (day granularity)." },

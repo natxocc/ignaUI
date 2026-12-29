@@ -96,7 +96,7 @@ export function DatePicker(props: DatePickerProps = {}): Element {
           ),
         ],
       ) as HTMLButtonElement,
-    panel: (close) =>
+    panel: (close, open) =>
       h(
         "div",
         { class: "ig-datepicker-panel", role: "dialog", tabindex: "-1" },
@@ -108,6 +108,7 @@ export function DatePicker(props: DatePickerProps = {}): Element {
             // the user can set the hour, then dismiss via outside-click/Escape.
             if (!time) close();
           },
+          open,
           locale,
           weekStartsOn,
           time,
@@ -242,7 +243,7 @@ export function DatePickerRange(props: DatePickerRangeProps = {}): Element {
           ),
         ],
       ) as HTMLButtonElement,
-    panel: (close) => {
+    panel: (close, open) => {
       const apply = (range: DateRange): void => {
         write(range);
         // With `time` the hour sliders live in this panel; keep it open until
@@ -253,12 +254,11 @@ export function DatePickerRange(props: DatePickerRangeProps = {}): Element {
       const calendar = CalendarRange({
         value: () => selected(),
         onValueChange: apply,
+        open,
         locale,
         weekStartsOn,
         time,
         size,
-        // Untracked seed read: construction must not subscribe the caller's scope.
-        defaultMonth: untrack(() => selected()?.from) ?? undefined,
       });
 
       const presetColumn =
