@@ -1299,9 +1299,9 @@
 /* Column stack inside the bubble when media/attachments are present
    (image → file chips → text). Text-only bubbles keep inline flow. */
 .ig-message-stack { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
-.ig-message-reply { display: flex; flex-direction: column; gap: 0.1rem; width: 100%; min-width: 0; padding: 0.35rem 0.5rem; border: 0; border-left: 3px solid color-mix(in srgb, var(--primary) 70%, transparent); border-radius: calc(var(--radius) * 0.4); background: color-mix(in srgb, currentColor 8%, transparent); color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.ig-message-reply { display: flex; flex-direction: column; gap: 0.1rem; width: 100%; min-width: 0; padding: 0.35rem 0.5rem; border: 0; border-left: 3px solid color-mix(in srgb, currentColor 70%, transparent); border-radius: calc(var(--radius) * 0.4); background: color-mix(in srgb, currentColor 8%, transparent); color: inherit; text-align: left; cursor: pointer; font: inherit; }
 .ig-message-reply:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
-.ig-message-reply-author { font-size: 0.72rem; font-weight: 600; color: var(--primary); }
+.ig-message-reply-author { font-size: 0.72rem; font-weight: 600; }
 .ig-message-reply-content { font-size: 0.75rem; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Photo message: a media-only bubble collapses its padding so the image fills
    the pill (Telegram-style). Two-class selectors keep these overrides ahead
