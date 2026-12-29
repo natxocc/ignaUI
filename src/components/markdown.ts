@@ -20,7 +20,7 @@ const renderInline = (nodes: MarkdownInline[]): Child[] =>
       case "break":
         return h("br");
       case "code":
-        return h("code", node.value);
+        return h("code", {}, node.value);
       case "bold":
         return h("strong", {}, renderInline(node.children));
       case "italic":

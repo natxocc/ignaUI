@@ -1,6 +1,6 @@
 {
   "name": "ignaui",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "description": "UI component library for ignaJS — self-styling reactive components, zero CSS frameworks.",
   "type": "module",
   "license": "MIT",
@@ -54,7 +54,7 @@
     "build:docs": "bun run scripts/build-docs.ts"
   },
   "peerDependencies": {
-    "ignajs": "^1.0.2"
+    "ignajs": "^1.0.3"
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",

@@ -163,7 +163,7 @@ export function Code(props: CodeProps | Child = {}, ...children: Child[]): Eleme
     const highlighted = highlightCode(codeText, lang || "");
     
     if (!showLineNumbers) {
-      return h("code", highlighted);
+      return h("code", {}, highlighted);
     }
     
     // Line numbers
