@@ -3097,7 +3097,7 @@ export function DataTable<Row = Record<string, unknown>>(
     Toolbar({ group: true, class: "ig-dt-actions-right" }, [
       Input({
         class: "ig-dt-global-filter",
-        type: "text",
+        type: "search",
         size: size === "default" ? undefined : size,
         placeholder: () => filterPlaceholder ?? t("ig.search")(),
         value: () => globalQuery(),
