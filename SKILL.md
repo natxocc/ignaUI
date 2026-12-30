@@ -119,6 +119,7 @@ Component(props?, ...children) → Element
   height=420, pageSize=20, pin: ["name"], autofit=true,
   select: "single"|"multiple", cellSelection=true, groupBy, rowKey, title, empty?, loading?,
   actions?, expandable=false, canExpand?, expandedContent?, expandMultiple=false,
+  editable=false, rowEditable?, onSave?, onBatchEdit?,
   server=false, filterDebounceMs=250, page, pageCount, onPageChange,
   onSelectionChange, onRowAction, onFilterChange, onSortChange})` (alias `DataGrid`) — virtual scroll (default) or paginated
   leaf rows, fixed row heights, sticky header, Excel-like cell range
@@ -136,6 +137,13 @@ Component(props?, ...children) → Element
   `page`, `pageCount`, `onPageChange` and pass the returned page as `rows`.
   `options` on a column also accepts a getter `() => [{value, label}]` for
   reactive server facets.
+  Inline editing (`editable: true`) adds a draft `+` row, pencil actions for a
+  selected row or same-column cell range (batch edit in the toolbar), and
+  `onSave(row, original)` / `onBatchEdit(change)`. Columns opt out with
+  `editable: false`; `rowEditable(row) => boolean` gates editing per row
+  (omitted = every row; non-editable rows are skipped by range edits, and the
+  draft row stays editable). Both are UI-only gates: enforce the same rule on
+  the server before persisting.
   Call `DataTable()` **once** during component construction. Never call it
   inside a reactive child getter/computed or a conditional `() => ...` that
   re-runs on state changes: the table creates effects and initializes local

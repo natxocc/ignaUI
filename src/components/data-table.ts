@@ -177,6 +177,7 @@ export function DataTable<Row = Record<string, unknown>>(
     autofit = true,
     select = false,
     editable = false,
+    rowEditable: rowEditableProp,
     filters = true,
     expandable = false,
     canExpand,
@@ -2080,8 +2081,10 @@ export function DataTable<Row = Record<string, unknown>>(
   };
   const editing = signal<EditSession | null>(null);
   const batchEdit = signal<BatchSession | null>(null);
-  const colEditable = (col: DataTableColumn<Row>): boolean =>
-    editable && col.editable !== false;
+  const rowEditable = (row: Row): boolean =>
+    rowEditableProp ? rowEditableProp(row) : true;
+  const colEditable = (col: DataTableColumn<Row>, row?: Row | null): boolean =>
+    editable && col.editable !== false && (row == null || rowEditable(row));
 
   const draftValue = (
     col: DataTableColumn<Row>,
@@ -2141,7 +2144,7 @@ export function DataTable<Row = Record<string, unknown>>(
   const initDraftValues = (row: Row | null): Record<string, unknown> => {
     const values: Record<string, unknown> = {};
     for (const col of allCols()) {
-      if (!colEditable(col)) continue;
+      if (!colEditable(col, row)) continue;
       const raw = row ? getVal(row, col.key) : undefined;
       values[col.key] = draftValue(col, raw, row === null);
     }
@@ -2149,6 +2152,7 @@ export function DataTable<Row = Record<string, unknown>>(
   };
 
   const startEdit = (row: Row, rowIndex: number) => {
+    if (!rowEditable(row)) return;
     batchEdit(null);
     editing({
       isNew: false,
@@ -2189,7 +2193,7 @@ export function DataTable<Row = Record<string, unknown>>(
       ? { ...(ed.original as Record<string, unknown>) }
       : {};
     for (const col of allCols()) {
-      if (!colEditable(col)) continue;
+      if (!colEditable(col, ed.original)) continue;
       out[col.key] = normalizeValue(col, ed.values[col.key]);
     }
     editing(null);
@@ -2209,12 +2213,12 @@ export function DataTable<Row = Record<string, unknown>>(
     const r2 = Math.max(a.r, f.r);
     if (r2 - r1 + 1 < 2) return null;
     const col = visibleCols()[a.c];
-    if (!col || !colEditable(col)) return null;
+    if (!col || !colEditable(col, null)) return null;
     const leaves = leafRows();
     const entries: BatchEntry[] = [];
     for (let r = r1; r <= r2; r++) {
       const leaf = leaves[r];
-      if (!leaf) continue;
+      if (!leaf || !colEditable(col, leaf.row)) continue;
       entries.push({
         row: leaf.row,
         rowIndex: leaf.rowIndex,
@@ -2469,11 +2473,11 @@ export function DataTable<Row = Record<string, unknown>>(
                 "ig-dt-td",
                 col.align && `ig-table--${col.align}`,
                 col.pinned && "ig-dt-pinned",
-                colEditable(col) && "ig-dt-editing",
+                colEditable(col, null) && "ig-dt-editing",
               ),
               style: bodyStyle(col, ci),
             },
-            colEditable(col) ? editorFor(col, activeEdit.values) : "",
+            colEditable(col, null) ? editorFor(col, activeEdit.values) : "",
           ),
         );
       };
@@ -2634,7 +2638,7 @@ export function DataTable<Row = Record<string, unknown>>(
 
       const appendCol = ({ col, ci }: ColEntry) => {
         const selected = () => cellSelection && isCellSelected(leafIndex, ci);
-        const editingCell = isEditingRow && colEditable(col);
+        const editingCell = isEditingRow && colEditable(col, row);
         cells.push(
           h(
             "td",
@@ -3054,7 +3058,7 @@ export function DataTable<Row = Record<string, unknown>>(
             }),
           );
         }
-        if (editTarget && (editable || props.onEdit)) {
+        if (editTarget && rowEditable(editTarget.row) && (editable || props.onEdit)) {
           const target = editTarget;
           icons.push(
             iconBtn({

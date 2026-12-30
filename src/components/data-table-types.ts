@@ -253,6 +253,10 @@ export interface DataTableProps<Row = Record<string, unknown>> {
   select?: DataTableSelect;
   /** Enable inline row editing across columns (master switch). Default false. */
   editable?: boolean;
+  /** Per-row predicate deciding which rows can be edited inline. Omitted:
+   * every row can be edited. UI-only gate; enforce the same rule on the
+   * server before persisting changes. */
+  rowEditable?: (row: Row) => boolean;
   /** Derive column filters from `type` (master switch). Default true. */
   filters?: boolean;
   /** Master-detail rows (master switch): adds a leading chevron column and
