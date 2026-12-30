@@ -168,6 +168,11 @@ export function DataTable<Row = Record<string, unknown>>(
     mode: modeProp,
     height: heightProp,
     pageSize: pageSizeProp,
+    server = false,
+    filterDebounceMs = 250,
+    page: pageProp,
+    pageCount: pageCountProp,
+    onPageChange,
     pin = [],
     autofit = true,
     select = false,
@@ -281,10 +286,15 @@ export function DataTable<Row = Record<string, unknown>>(
     string,
     { rows: Row[]; options: DataTableFilterOption[] }
   >();
+  const resolveOptions = (
+    options: DataTableColumn<Row>["options"],
+  ): DataTableFilterOption[] =>
+    typeof options === "function" ? options() : (options ?? []);
+
   const getColumnOptions = (
     c: DataTableColumn<Row>,
   ): DataTableFilterOption[] => {
-    if (c.options) return c.options;
+    if (c.options) return resolveOptions(c.options);
     if (c.type === "boolean") {
       return [
         { value: "true", label: t("ig.yes")() },
@@ -307,7 +317,7 @@ export function DataTable<Row = Record<string, unknown>>(
   };
   const getFilterOptions = (c: DataTableColumn<Row>) =>
     typeof c.filter === "object" && c.filter && c.filter.options
-      ? c.filter.options
+      ? resolveOptions(c.filter.options as DataTableColumn<Row>["options"])
       : c.type
         ? getColumnOptions(c)
         : (c.filterOptions ?? []);
@@ -437,12 +447,20 @@ export function DataTable<Row = Record<string, unknown>>(
   // identity of its signal inputs; recomputation happens only when an input changes.
   let _filteredCache: { row: Row; rowIndex: number }[] | null = null;
   let _filteredKey: [string, Record<string, DataTableFilter>, ReturnType<typeof allCols>, Row[]] | null = null;
+  let _serverRowsCache: { rows: Row[]; out: { row: Row; rowIndex: number }[] } | null = null;
 
   const filtered = (): { row: Row; rowIndex: number }[] => {
+    const rowsArr = getRows();
+    if (server) {
+      if (_serverRowsCache && _serverRowsCache.rows === rowsArr)
+        return _serverRowsCache.out;
+      const out = rowsArr.map((row, rowIndex) => ({ row, rowIndex }));
+      _serverRowsCache = { rows: rowsArr, out };
+      return out;
+    }
     const gq = globalQuery().trim().toLowerCase();
     const f = colFilters();
     const colsAll = allCols();
-    const rowsArr = getRows();
     // Check cache by input identity.
     if (_filteredCache && _filteredKey) {
       const [prevGQ, prevF, prevCols, prevRows] = _filteredKey;
@@ -522,7 +540,7 @@ export function DataTable<Row = Record<string, unknown>>(
   const sortedRows = (): { row: Row; rowIndex: number }[] => {
     const srt = sorts();
     const list = filtered();
-    if (!srt.length) return list;
+    if (server || !srt.length) return list;
     // Check cache.
     if (_sortedRowsCache && _sortedRowsKey) {
       const [prevList, prevSrt, prevCols] = _sortedRowsKey;
@@ -642,15 +660,25 @@ export function DataTable<Row = Record<string, unknown>>(
 
   const leafCount = () => leafRows().length;
 
-  const totalPages = () =>
-    mode !== "pagination"
-      ? 1
-      : Math.max(1, Math.ceil(leafCount() / Math.max(1, pageSize)));
+  const totalPages = () => {
+    if (mode !== "pagination") return 1;
+    if (pageCountProp != null)
+      return Math.max(1, Math.floor(readProp(pageCountProp)));
+    if (server) return 1;
+    return Math.max(1, Math.ceil(leafCount() / Math.max(1, pageSize)));
+  };
+
+  const readPage = () =>
+    clamp(
+      pageProp != null ? readProp(pageProp) : page(),
+      1,
+      totalPages(),
+    );
 
   const pagedView = (): RowNode<Row>[] => {
     const v = view();
-    if (mode !== "pagination") return v;
-    const p = clamp(page(), 1, totalPages());
+    if (mode !== "pagination" || server) return v;
+    const p = readPage();
     const start = (p - 1) * pageSize;
     const end = start + pageSize;
     const out: RowNode<Row>[] = [];
@@ -949,7 +977,11 @@ export function DataTable<Row = Record<string, unknown>>(
     return lastColWin;
   };
 
-  let activeColWin = computeColWindow();
+  // Avoid tracking internal signals during construction: if DataTable() is
+  // invoked inside a reactive child getter, reading local signals here would
+  // subscribe the parent render effect and rebuilding the table on every
+  // viewport/column update (endless loop in the browser).
+  let activeColWin = untrack(computeColWindow);
   const colWindowState = signal<ColWindow>(activeColWin);
   const syncColWindow = () => {
     const next = computeColWindow();
@@ -1139,6 +1171,14 @@ export function DataTable<Row = Record<string, unknown>>(
 
   /* ---- actions --------------------------------------------------------- */
 
+  let filterTimer: ReturnType<typeof setTimeout> | null = null;
+  const cancelPendingFilter = () => {
+    if (filterTimer) {
+      clearTimeout(filterTimer);
+      filterTimer = null;
+    }
+  };
+
   /** Emit filter state + filtered rows (current sort order) to onFilterChange. */
   const fireFilterChange = () => {
     if (!onFilterChange) return;
@@ -1149,6 +1189,19 @@ export function DataTable<Row = Record<string, unknown>>(
       rows: list.map((x) => x.row),
       rowIndexes: list.map((x) => x.rowIndex),
     });
+  };
+
+  const scheduleFilterChange = () => {
+    if (!server || filterDebounceMs <= 0) {
+      cancelPendingFilter();
+      fireFilterChange();
+      return;
+    }
+    cancelPendingFilter();
+    filterTimer = setTimeout(() => {
+      filterTimer = null;
+      fireFilterChange();
+    }, filterDebounceMs);
   };
 
   /** Emit sort state + rows in the current order to onSortChange. */
@@ -1207,6 +1260,7 @@ export function DataTable<Row = Record<string, unknown>>(
       };
     colFilters(next);
     page(1);
+    cancelPendingFilter();
     fireFilterChange();
   };
   const clearFilter = (key: string) => {
@@ -1214,12 +1268,14 @@ export function DataTable<Row = Record<string, unknown>>(
     delete next[key];
     colFilters(next);
     page(1);
+    cancelPendingFilter();
     fireFilterChange();
   };
   const clearFilters = () => {
     colFilters({});
     globalQuery("");
     page(1);
+    cancelPendingFilter();
     fireFilterChange();
   };
 
@@ -1318,6 +1374,7 @@ export function DataTable<Row = Record<string, unknown>>(
     focus(null);
     page(1);
     autofitState(autofit);
+    cancelPendingFilter();
     fireFilterChange();
     fireSortChange();
   };
@@ -3048,7 +3105,7 @@ export function DataTable<Row = Record<string, unknown>>(
         oninput: (e: Event) => {
           globalQuery((e.target as HTMLInputElement).value);
           page(1);
-          fireFilterChange();
+          scheduleFilterChange();
         },
       } as any),
     ]),
@@ -3163,9 +3220,12 @@ export function DataTable<Row = Record<string, unknown>>(
       ? h("div", { class: "ig-dt-footer-right" }, () =>
           Pagination({
             size: size === "default" ? undefined : size,
-            page: () => page(),
-            pageCount: () => totalPages(),
-            onPageChange: (p: number) => page(p),
+            page: readPage,
+            pageCount: totalPages,
+            onPageChange: (p: number) => {
+              page(p);
+              onPageChange?.(p);
+            },
           }),
         )
       : null,
@@ -3235,6 +3295,7 @@ export function DataTable<Row = Record<string, unknown>>(
   onCleanup(root,
     ...dtCleanups,
     clearExpandInsts,
+    cancelPendingFilter,
   );
   return root;
 }

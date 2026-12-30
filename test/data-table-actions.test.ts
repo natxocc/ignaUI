@@ -1,6 +1,6 @@
 import "./dom-setup.ts";
 import { describe, expect, test } from "bun:test";
-import { signal } from "ignajs";
+import { h, signal } from "ignajs";
 import { DataTable } from "../src/components/data-table.ts";
 import { Button } from "../src/components/button.ts";
 import { locale } from "../src/lang/index.ts";
@@ -84,6 +84,101 @@ describe("DataTable actions", () => {
     expect(bar.querySelector('button[aria-label="Archive selected"]')).toBeNull();
 
     root.remove();
+  });
+
+  test("server mode debounces search, skips local filtering and wires controlled pagination", async () => {
+    const changes: { global: string }[] = [];
+    const pages: number[] = [];
+    const page = signal(1);
+    const pageCount = signal(2);
+    const data = signal([
+      { id: 1, name: "Ana", role: "Admin" },
+      { id: 2, name: "Luis", role: "Editor" },
+    ]);
+    const root = DataTable<{ id: number; name: string; role: string }>({
+      columns,
+      rows: data,
+      rowKey: (row) => row.id,
+      mode: "pagination",
+      pageSize: 2,
+      server: true,
+      filterDebounceMs: 25,
+      page,
+      pageCount,
+      onPageChange: (next) => {
+        pages.push(next);
+        page(next);
+      },
+      onFilterChange: (state) => {
+        changes.push({ global: state.global });
+      },
+    });
+    document.body.appendChild(root);
+    await wait();
+
+    const search = root.querySelector<HTMLInputElement>(
+      "input.ig-dt-global-filter, .ig-dt-global-filter input",
+    )!;
+    search.value = "zz";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(changes).toHaveLength(0);
+    await wait(10);
+    expect(changes).toHaveLength(0);
+    await wait(30);
+    expect(changes).toHaveLength(1);
+    expect(changes[0]!.global).toBe("zz");
+    // Server rows are authoritative: search must not filter them locally.
+    expect(root.querySelectorAll("tbody .ig-dt-row").length).toBe(2);
+
+    const pageTwo = Array.from(
+      root.querySelectorAll<HTMLButtonElement>(".ig-pagination-num"),
+    ).find((button) => button.textContent?.trim() === "2")!;
+    pageTwo.click();
+    await wait();
+    expect(pages).toEqual([2]);
+    expect(
+      root.querySelector<HTMLButtonElement>('.ig-pagination-num[aria-current="page"]')
+        ?.textContent,
+    ).toBe("2");
+    root.remove();
+  });
+
+  test("called inside a reactive child getter, viewport writes do not rebuild it in a loop", async () => {
+    const proto = HTMLElement.prototype as any;
+    const original = Object.getOwnPropertyDescriptor(proto, "clientWidth");
+    Object.defineProperty(proto, "clientWidth", {
+      configurable: true,
+      get: () => 420,
+    });
+    try {
+      let builds = 0;
+      const show = signal(true);
+      const host = h(
+        "div",
+        {},
+        () => {
+          if (!show()) return null;
+          builds++;
+          return DataTable({
+            columns,
+            rows,
+            rowKey: (row: Record<string, unknown>) => String(row.id),
+            mode: "pagination",
+            pageSize: 2,
+          });
+        },
+      );
+      document.body.appendChild(host);
+      await wait(60);
+      expect(builds).toBe(1);
+      show(false);
+      await wait();
+      expect(builds).toBe(1);
+      host.remove();
+    } finally {
+      if (original) Object.defineProperty(proto, "clientWidth", original);
+      else delete proto.clientWidth;
+    }
   });
 
   test("accepts raw Child buttons and reactive table data", async () => {

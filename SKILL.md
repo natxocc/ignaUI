@@ -119,6 +119,7 @@ Component(props?, ...children) → Element
   height=420, pageSize=20, pin: ["name"], autofit=true,
   select: "single"|"multiple", cellSelection=true, groupBy, rowKey, title, empty?, loading?,
   actions?, expandable=false, canExpand?, expandedContent?, expandMultiple=false,
+  server=false, filterDebounceMs=250, page, pageCount, onPageChange,
   onSelectionChange, onRowAction, onFilterChange, onSortChange})` (alias `DataGrid`) — virtual scroll (default) or paginated
   leaf rows, fixed row heights, sticky header, Excel-like cell range
   selection (drag, arrows + Shift, Ctrl/Cmd+C, Ctrl/Cmd+Shift+C copies with
@@ -128,6 +129,25 @@ Component(props?, ...children) → Element
   width, hide, move) and CSV/XLSX export. Status bar
   shows rows/range and numeric stats (Min/Max/Avg/Sum/Count) for selected
   ranges. Toolbar/filter/pagination controls follow table `size`.
+  Local mode filters/sorts `rows` in memory. Server mode (`server: true`,
+  usually `mode: "pagination"`) disables local filtering/sorting: search
+  (debounced by `filterDebounceMs`), column filters and sort only emit
+  `onFilterChange`/`onSortChange`; control pages reactively with
+  `page`, `pageCount`, `onPageChange` and pass the returned page as `rows`.
+  `options` on a column also accepts a getter `() => [{value, label}]` for
+  reactive server facets.
+  Call `DataTable()` **once** during component construction. Never call it
+  inside a reactive child getter/computed or a conditional `() => ...` that
+  re-runs on state changes: the table creates effects and initializes local
+  viewport/column signals, so rebuilding it in a reactive getter can trigger
+  an endless render loop that freezes the browser tab. For conditional views,
+  build it once and toggle `hidden`/`style`, or mount it in a stable child
+  component; update through reactive props/getters (`rows: () => ...`,
+  `loading: () => ...`, `onFilterChange`, `onSortChange`) instead of
+  re-calling `DataTable()`. Do not feed `onFilterChange`/`onSortChange`
+  output back into the same table's `rows` in local mode (use a separate
+  signal for external consumers such as charts); in server mode use
+  `global`/`columns`/`sorts` to refetch and pass the returned page as `rows`.
   `title` renders centered in the actions bar. `actions` appends custom buttons
   to the actions bar: descriptor objects `{ label, icon?, text?, onClick?(ctx),
   variant?, size?, danger?, disabled?, visible?, class? }` receive

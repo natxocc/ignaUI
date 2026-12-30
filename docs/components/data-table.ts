@@ -38,7 +38,7 @@ export const dataTablePage: ComponentPage = {
   id: "data-table",
   title: "DataTable",
   description:
-    "Virtualized data grid (also exported as DataGrid): Excel-like cell selection by default, optional checkbox selection, sorting (Shift for multi-column), filter popovers built with ignaUI controls, configurable pinned columns, autofit, multilevel grouping tree, master-detail expandable rows (nested tables), fixed header, keyboard navigation, semantic per-cell colors (cellStyle) and CSV/XLSX export.",
+    "Virtualized data grid (also exported as DataGrid): Excel-like cell selection by default, optional checkbox selection, sorting (Shift for multi-column), filter popovers built with ignaUI controls, server-driven search/filter/pagination mode, configurable pinned columns, autofit, multilevel grouping tree, master-detail expandable rows (nested tables), fixed header, keyboard navigation, semantic per-cell colors (cellStyle) and CSV/XLSX export. Call DataTable() once: do not rebuild it inside a reactive child getter or computed, or viewport updates can loop and freeze the tab; toggle hidden/style or update reactive props instead.",
   demos: [
     {
       id: "sizes",
@@ -172,6 +172,89 @@ return DataTable({
   pin: ["name"],
   autofit: false,
 });`,
+    },
+    {
+      id: "server",
+      label: "Server mode (debounced search + pagination)",
+      code: `// import { signal } from "ignajs";
+// import { DataTable } from "ignaui";
+
+const all = [
+  { id: 1, name: "Ana García", email: "ana@example.com", team: "Platform", role: "Admin", status: "active" },
+  { id: 2, name: "Luis Pérez", email: "luis@example.com", team: "Design", role: "Editor", status: "active" },
+  { id: 3, name: "Marta Ruiz", email: "marta@example.com", team: "Data", role: "Manager", status: "pending" },
+  { id: 4, name: "Tom Vidal", email: "tom@example.com", team: "Ops", role: "Viewer", status: "inactive" },
+  { id: 5, name: "Ada Lovelace", email: "ada@example.com", team: "Platform", role: "Admin", status: "active" },
+  { id: 6, name: "Alan Turing", email: "alan@example.com", team: "Data", role: "Editor", status: "active" },
+  { id: 7, name: "Grace Hopper", email: "grace@example.com", team: "Ops", role: "Manager", status: "active" },
+  { id: 8, name: "Linus Torvalds", email: "linus@example.com", team: "Platform", role: "Editor", status: "pending" },
+  { id: 9, name: "Margaret Hamilton", email: "margaret@example.com", team: "Design", role: "Viewer", status: "active" },
+  { id: 10, name: "Barbara Liskov", email: "barbara@example.com", team: "Data", role: "Admin", status: "inactive" },
+  { id: 11, name: "Donald Knuth", email: "donald@example.com", team: "Ops", role: "Editor", status: "active" },
+  { id: 12, name: "Dennis Ritchie", email: "dennis@example.com", team: "Platform", role: "Manager", status: "active" },
+];
+
+const teams = ["Platform", "Design", "Data", "Ops"];
+const roles = ["Admin", "Editor", "Manager", "Viewer"];
+const statuses = ["active", "pending", "inactive"];
+const pageSize = 5;
+
+// Simulated server state: filtering and paging happen outside the table.
+const query = signal("");
+const filters = signal({});
+const page = signal(1);
+
+const matchingRows = () => {
+  const q = query().trim().toLowerCase();
+  const active = filters();
+  return all.filter((row) => {
+    if (q && ![row.name, row.email, row.team, row.role, row.status].join(" ").toLowerCase().includes(q)) {
+      return false;
+    }
+    for (const [key, filter] of Object.entries(active)) {
+      if (filter.values?.length && !filter.values.includes(String(row[key]))) return false;
+    }
+    return true;
+  });
+};
+
+const rows = () => {
+  const list = matchingRows();
+  const pages = Math.max(1, Math.ceil(list.length / pageSize));
+  const current = Math.min(page(), pages);
+  return list.slice((current - 1) * pageSize, current * pageSize);
+};
+
+const columns = [
+  { key: "name", header: "Name", sortable: false, filter: false },
+  { key: "email", header: "Email", filter: false },
+  { key: "team", header: "Team", type: "select", options: teams.map((v) => ({ value: v, label: v })) },
+  { key: "role", header: "Role", type: "select", options: roles.map((v) => ({ value: v, label: v })) },
+  { key: "status", header: "Status", type: "select", options: statuses.map((v) => ({ value: v, label: v })) },
+];
+
+return div({ class: "grid gap-2" }, [
+  DataTable({
+    columns,
+    rows,
+    rowKey: (row) => row.id,
+    mode: "pagination",
+    pageSize,
+    height: 340,
+    server: true,
+    filterDebounceMs: 250,
+    filterPlaceholder: "Search name, email, team…",
+    page,
+    pageCount: () => Math.max(1, Math.ceil(matchingRows().length / pageSize)),
+    onPageChange: (next) => page(next),
+    onFilterChange: (state) => {
+      query(state.global);
+      filters(state.columns);
+      page(1);
+    },
+  }),
+  p({ class: "demo-desc" }, () => matchingRows().length + " matching rows in the simulated server result; the table shows only the current page."),
+]);`,
     },
     {
       id: "master-detail",
@@ -479,7 +562,7 @@ return DataTable({
   ],
   usage: "DataTable({ PROPS, EVENTS }) · DataGrid({ PROPS, EVENTS })",
   props: [
-    { name: "rows", type: "Row[] | (() => Row[])", description: "Data rows. Pass an array or a getter/signal for reactive updates. Row shape is defined by your columns (key) and rowKey." },
+    { name: "rows", type: "Row[] | (() => Row[])", description: "Data rows. Pass an array or a getter/signal for reactive updates. Row shape is defined by your columns (key) and rowKey. Keep the DataTable instance stable: build it once and update this getter instead of re-calling DataTable() from a reactive child getter." },
     { name: "columns", type: "DataTableColumn<Row>[]", description: "Column definitions.", of: [
       { name: "key", type: "string", description: "Field key in the row object." },
       { name: "header", type: "Child", description: "Header content." },
@@ -493,7 +576,7 @@ return DataTable({
       { name: "sortValue", type: "(row) => unknown", description: "Custom value used for sorting." },
       { name: "type", type: '"text" | "number" | "decimal" | "money" | "date" | "datetime" | "select" | "combobox" | "boolean"', description: "Semantic type: drives the inline editor, the derived superfilter, value normalization on save and read-mode display. Omit for legacy columns." },
       { name: "editable", type: "boolean", default: "true", description: "Opt out of inline editing with false; only applies when the table sets editable." },
-      { name: "options", type: "Array<{ value, label }>", description: "Select/combobox options, shared by editor, filter and display. Omit on select/combobox to derive unique values from rows." },
+      { name: "options", type: "Array<{ value, label }> | (() => Array<{ value, label }>)", description: "Select/combobox options, shared by editor, filter and display. A getter keeps options reactive (e.g. server facets). Omit on select/combobox to derive unique values from rows." },
       { name: "currency", type: "string", description: "ISO currency code for money columns (defaults to USD for en, EUR otherwise)." },
       { name: "precision", type: "number", description: "Maximum fraction digits for number/decimal/money display." },
       { name: "format", type: '"short" | "medium" | "long" | "full"', description: "Date/datetime display preset. Omitted shows the raw stored value." },
@@ -511,6 +594,10 @@ return DataTable({
     { name: "size", type: '"sm" | "default" | "lg"', default: '"default"', description: "Fixed row height (32 / 40 / 48px)." },
     { name: "height", type: "number | string", default: "420 (virtual)", description: "Viewport height. Applies to virtual mode by default; set it in pagination mode to keep a stable height." },
     { name: "pageSize", type: "number", default: "20", description: "Leaf rows per page (pagination mode)." },
+    { name: "server", type: "boolean", default: "false", description: "Server-driven mode: rows arrive already filtered, sorted and paged. Search and column filters only emit onFilterChange and are not applied locally; sorting only emits onSortChange." },
+    { name: "filterDebounceMs", type: "number", default: "250", description: "Debounce in ms for the global search when server is true." },
+    { name: "page", type: "number | (() => number)", description: "Controlled current page (server mode). Use with pageCount, onPageChange and a reactive rows source." },
+    { name: "pageCount", type: "number | (() => number)", description: "Controlled total page count (server mode)." },
     { name: "pin", type: "string[]", description: 'Column keys pinned to the left, e.g. pin: ["name"]. Pinned headers stay visible while scrolling in both directions.' },
     { name: "autofit", type: "boolean", default: "true", description: "Scale columns to fill the available width." },
     { name: "select", type: '"single" | "multiple" | false', default: "false", description: "Checkbox column at the start of the grid." },
@@ -550,7 +637,8 @@ return DataTable({
     { name: "onBatchEdit", type: "({ colKey, rows }) => void", description: "Single-column range edit commit: one normalized value applied to every selected row in that column. rows contains one { rowId, rowIndex, oldValue, newValue } per row (rowId comes from rowKey, or the row index when rowKey is not set)." },
     { name: "onDuplicate", type: "(value, row, colKey) => void", description: "Shows the copy action when exactly one cell is selected; copies the cell value to clipboard." },
     { name: "onDelete", type: "(rows, rowIndexes) => void", description: "Shows the delete action when one or more rows are selected." },
-    { name: "onFilterChange", type: "(state) => void", description: "Fires when the global or a column filter changes. Receives `{ global, columns, rows, rowIndexes }` — `rows` are the filtered rows in the current sort order (same object references as your source array), ready to feed e.g. Chart via `data: () => viewRows()`." },
+    { name: "onFilterChange", type: "(state) => void", description: "Fires when the global or a column filter changes. Receives `{ global, columns, rows, rowIndexes }`. In local mode `rows` are the filtered rows in the current sort order (ready to feed e.g. Chart); in server mode use `global` and `columns` to query your backend and update `rows`." },
+    { name: "onPageChange", type: "(page: number) => void", description: "Fires when the user navigates to another page; use with page/pageCount in server mode to load that page from the backend." },
     { name: "onSortChange", type: "(state) => void", description: "Fires when sorting changes (header click, context menu, reset). Receives `{ sorts, rows, rowIndexes }` — `rows` are the filtered rows in the current sort order." },
   ],
 };

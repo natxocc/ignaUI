@@ -310,6 +310,7 @@ export type {
   DataTableBatchChange,
   DataTableSort,
   DataTableFilter,
+  DataTableFilterChange,
   DataTableFilterOption,
   DataTableMode,
   DataTableSize,

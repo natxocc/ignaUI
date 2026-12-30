@@ -70,8 +70,9 @@ export interface DataTableColumn<Row = Record<string, unknown>> {
    * not `false`. Default true. */
   editable?: boolean;
   /** Editor/filter options for select/combobox/boolean columns. When omitted on
-   * select/combobox, the unique column values are derived from the rows. */
-  options?: DataTableFilterOption[];
+   * select/combobox, the unique column values are derived from the rows.
+   * A function keeps options reactive (e.g. server-provided facets). */
+  options?: DataTableFilterOption[] | (() => DataTableFilterOption[]);
   /** ISO 4217 currency code for money columns (omitted = locale default). */
   currency?: string;
   /** Maximum fraction digits for number/decimal/money display. */
@@ -232,6 +233,18 @@ export interface DataTableProps<Row = Record<string, unknown>> {
   /** Viewport height in px (virtual mode). Default 420. */
   height?: number | string;
   pageSize?: number;
+  /** Filtering and sorting are server-driven: rows arrive already filtered,
+   * sorted and paged. Search/filters only emit callbacks and are not applied
+   * locally. Default false. */
+  server?: boolean;
+  /** Debounce in ms for the global search when `server` is true. Default 250. */
+  filterDebounceMs?: number;
+  /** Controlled current page (server mode). */
+  page?: PropValue<number>;
+  /** Controlled total page count (server mode). */
+  pageCount?: PropValue<number>;
+  /** Called when the user requests another page. */
+  onPageChange?: (page: number) => void;
   /** Column keys pinned to the left. Columns may also set `pinned`. */
   pin?: string[];
   /** Scale columns to fill the available width. Default true. */
