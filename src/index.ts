@@ -45,7 +45,6 @@ export {
   formatHour,
   formatDateTime,
 } from "./lang/format.ts";
-export { Fetch } from "./components/request.ts";
 
 // Components — forms & basics
 export { Button } from "./components/button.ts";

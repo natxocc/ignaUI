@@ -30,11 +30,6 @@
       "types": "./dist/lang/index.d.ts",
       "import": "./dist/lang/index.js",
       "default": "./dist/lang/index.js"
-    },
-    "./request": {
-      "types": "./dist/components/request.d.ts",
-      "import": "./dist/components/request.js",
-      "default": "./dist/components/request.js"
     }
   },
   "sideEffects": [

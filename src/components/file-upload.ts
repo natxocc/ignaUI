@@ -2,7 +2,7 @@ import { h, onMount, signal } from "ignajs";
 import { readProp } from "../core/props.ts";
 import { Icon } from "./icon.ts";
 import { t } from "../lang/index.ts";
-import { Fetch } from "./request.ts";
+
 import type { PropValue } from "ignajs";
 import { cn, mergeClass } from "../core/cn.ts";
 import { formatFileSize } from "../core/format.ts";
@@ -67,8 +67,8 @@ const UPLOAD_ICON = (): Element =>
   h("span", { class: "ig-file-upload-icon" }, Icon({ name: "upload", size: 20 }));
 
 /**
- * FileUpload — dropzone with local preview and file list. Pass `url` to upload
- * each file as FormData through `Fetch()`.
+ * FileUpload — dropzone with local preview and file list. Pass `url` to POST
+ * each file as FormData.
  */
 export function FileUpload(props: FileUploadProps = {}): Element {
   const {
@@ -121,7 +121,21 @@ export function FileUpload(props: FileUploadProps = {}): Element {
     try {
       const form = new FormData();
       form.append(name, entry.file, entry.file.name);
-      const response = await Fetch<unknown>(url, form);
+      const res = await fetch(url, {
+        method: "POST",
+        body: form,
+        credentials: "include",
+      });
+      if (!res.ok) {
+        throw Object.assign(new Error(`HTTP ${res.status}`), {
+          status: res.status,
+          statusText: res.statusText,
+        });
+      }
+      const response =
+        res.status === 204 || res.status === 205
+          ? null
+          : await res.json().catch(() => null);
       patch(entry.id, { status: "done" });
       onUpload?.(entry.file, response);
     } catch (cause) {

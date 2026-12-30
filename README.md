@@ -56,7 +56,7 @@ Components are just functions: `Button({ variant: "outline" }, "Cancel")` return
 - **Dates** — Calendar / CalendarRange, DatePicker / DatePickerRange
 - **Trace** — Trace and TraceCollapsible for reasoning/tool steps
 
-Core utilities are exported too (`cn`, `mergeClass`, `cva`, `toISO`) for building your own components with the same conventions. `toISO(date)` serializes a `Date` to a `YYYY-MM-DD` string in the local timezone (unlike `Date#toISOString()`, which is UTC and may shift the day). `Fetch` (fetch wrapper) and i18n (`locale`, `addLang`, `t`) are exported as well.
+Core utilities are exported too (`cn`, `mergeClass`, `cva`, `toISO`) for building your own components with the same conventions. `toISO(date)` serializes a `Date` to a `YYYY-MM-DD` string in the local timezone (unlike `Date#toISOString()`, which is UTC and may shift the day). i18n helpers (`locale`, `addLang`, `t`) are exported as well.
 
 Thanks to ignaJS's philosophy — no compiler, no bundler, no virtual DOM — the live docs run examples straight from plain modules in the browser: edit any example and watch the result update on the spot, no refresh needed. Every component's props, variants and examples: [ignaui.natxocc.com](https://ignaui.natxocc.com).
 

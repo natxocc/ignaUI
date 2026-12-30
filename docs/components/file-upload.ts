@@ -4,7 +4,7 @@ export const fileUploadPage: ComponentPage = {
   id: "file-upload",
   title: "FileUpload",
   description:
-    "Drag-and-drop zone with image preview, file list and optional upload via Fetch(). Dragging files over the whole component lights a glow Aura around it.",
+    "Drag-and-drop zone with image preview, file list and optional upload via POST. Dragging files over the whole component lights a glow Aura around it.",
   demos: [
     {
       id: "basic",
@@ -103,7 +103,7 @@ return div({ class: "flex flex-col gap-3 w-full max-w-104" }, [
     },
     {
       id: "upload",
-      label: "Upload with Fetch()",
+      label: "Upload with POST",
       code: `// import { exposeTags } from "ignajs/tags"; // call exposeTags() once
 // import { FileUpload, toast } from "ignaui";
 

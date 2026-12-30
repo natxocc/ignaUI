@@ -277,10 +277,6 @@ Component(props?, ...children) → Element
 
 - `cn(...)`, `mergeClass(internal, user)`, `cva(base, {variants})` — class name
   and variant utilities used by the components, exported for custom ones.
-- `Fetch(url, data?, loading?, abortSignal?)` — HTTP fetch helper. GET when `data`
-  is null/undefined, POST otherwise. JSON body by default; supports
-  `FormData`/`Blob`/`URLSearchParams`. `loading(true/false)` callback around the
-  request. Returns parsed JSON (`null` on 204/205).
 - `toISO(date)` — formats a `Date` as `YYYY-MM-DD` (local time).
 - `formatFileSize(bytes)` — human-readable byte size (`512 B`, `1.5 MB`).
 - `locale()` / `locale("es")` — active locale signal (read/write).
@@ -291,7 +287,7 @@ Component(props?, ...children) → Element
 - Keys: ignaui uses simple reserved words (`close`, `next`, `search`...). App translations can be added in the same dictionaries; use your own prefix for app keys if you want to avoid collisions.
 
 ```ts
-import { Fetch, locale, addLang, t } from "ignaui";
+import { locale, addLang, t } from "ignaui";
 
 addLang({
   en: { hello: "Hello", welcome: "Welcome, {name}" },
@@ -300,8 +296,6 @@ addLang({
 locale("es");
 p({}, t("hello")); // reactive
 p({}, t("welcome", { name: "Natxo" }));
-
-const data = await Fetch("/api/items", null, (s) => loading(s));
 ```
 
 ## Recipes

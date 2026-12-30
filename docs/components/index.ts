@@ -61,7 +61,6 @@ import { messagePage } from "./message.ts";
 import { navPage } from "./nav.ts";
 import { navigationMenuPage } from "./navigation-menu.ts";
 import { paginationPage } from "./pagination.ts";
-import { requestPage } from "./request.ts";
 import { popoverPage } from "./popover.ts";
 import { progressPage } from "./progress.ts";
 import { radioGroupPage } from "./radio-group.ts";
@@ -160,7 +159,6 @@ export const pages: ComponentPage[] = [
   navigationMenuPage,
   labelPage,
   paginationPage,
-  requestPage,
   popoverPage,
   progressPage,
   radioGroupPage,
