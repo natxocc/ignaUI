@@ -2092,6 +2092,12 @@ export function DataTable<Row = Record<string, unknown>>(
     isNew: boolean,
   ): unknown => {
     if (isNew) {
+      if (col.defaultValue !== undefined) {
+        const initial = readProp(col.defaultValue);
+        if (col.type === "boolean") return !!initial;
+        if (col.type === "date" || col.type === "datetime") return dateFromValue(initial);
+        return initial == null || initial === "" ? "" : String(initial);
+      }
       if (col.type === "boolean") return false;
       if (col.type === "date" || col.type === "datetime") return null;
       return "";
@@ -2311,6 +2317,8 @@ export function DataTable<Row = Record<string, unknown>>(
           items: getColumnOptions(col),
           value: val == null || val === "" ? null : String(val),
           placeholder: t("ig.select")(),
+          creatable: !!col.creatable,
+          createLabel: col.createLabel,
           onValueChange: (v: string) => write(v),
         } as any);
       case "boolean":

@@ -142,8 +142,12 @@ Component(props?, ...children) → Element
   `onSave(row, original)` / `onBatchEdit(change)`. Columns opt out with
   `editable: false`; `rowEditable(row) => boolean` gates editing per row
   (omitted = every row; non-editable rows are skipped by range edits, and the
-  draft row stays editable). Both are UI-only gates: enforce the same rule on
-  the server before persisting.
+  draft row stays editable). A column can seed the new draft row with
+  `defaultValue: value | (() => value)` (the getter runs once when `+` opens,
+  then values are normalized by `type`; existing rows are never touched).
+  Combobox columns accept `creatable: true` (plus optional `createLabel`) so
+  `onSave` receives a newly typed value. Both are UI-only gates: enforce the
+  same rule on the server before persisting.
   Call `DataTable()` **once** during component construction. Never call it
   inside a reactive child getter/computed or a conditional `() => ...` that
   re-runs on state changes: the table creates effects and initializes local

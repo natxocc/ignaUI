@@ -560,6 +560,47 @@ return DataTable({
   },
 });`,
     },
+    {
+      id: "editable-defaults",
+      label: "Draft defaults & creatable combobox",
+      code: `// import { signal } from "ignajs";
+// import { DataTable } from "ignaui";
+
+const rows = signal([
+  { id: 1, name: "Ana", status: "active" },
+]);
+
+const statuses = [
+  { value: "active", label: "Active" },
+  { value: "pending", label: "Pending" },
+];
+
+return DataTable({
+  columns: [
+    { key: "id", header: "ID", width: 64, editable: false },
+    { key: "name", header: "Name", type: "text", defaultValue: "New" },
+    {
+      key: "status",
+      header: "Status",
+      type: "combobox",
+      options: statuses,
+      defaultValue: () => "active",
+      creatable: true,
+      createLabel: (v) => "Add status «" + v + "»",
+    },
+  ],
+  rows,
+  rowKey: (row) => row.id,
+  editable: true,
+  onSave: (row, original) => {
+    if (original) rows(rows().map((r) => (r.id === original.id ? row : r)));
+    else {
+      const id = Math.max(0, ...rows().map((r) => r.id)) + 1;
+      rows([{ ...row, id }, ...rows()]);
+    }
+  },
+});`,
+    },
   ],
   usage: "DataTable({ PROPS, EVENTS }) · DataGrid({ PROPS, EVENTS })",
   props: [
@@ -578,6 +619,9 @@ return DataTable({
       { name: "type", type: '"text" | "number" | "decimal" | "money" | "date" | "datetime" | "select" | "combobox" | "boolean"', description: "Semantic type: drives the inline editor, the derived superfilter, value normalization on save and read-mode display. Omit for legacy columns." },
       { name: "editable", type: "boolean", default: "true", description: "Opt out of inline editing with false; only applies when the table sets editable." },
       { name: "options", type: "Array<{ value, label }> | (() => Array<{ value, label }>)", description: "Select/combobox options, shared by editor, filter and display. A getter keeps options reactive (e.g. server facets). Omit on select/combobox to derive unique values from rows." },
+      { name: "defaultValue", type: "unknown | (() => unknown)", description: "Initial value for the draft row opened by the + action. A getter is evaluated once at that moment, then normalized by column type (boolean, date, number, option value or string). Ignored when editing existing rows." },
+      { name: "creatable", type: "boolean", description: "Combobox columns only: lets the user type a value that is not in options. onSave receives that raw string." },
+      { name: "createLabel", type: "(value: string) => string", description: "Combobox create-row label when creatable is enabled (defaults to the ignaUI create text)." },
       { name: "currency", type: "string", description: "ISO currency code for money columns (defaults to USD for en, EUR otherwise)." },
       { name: "precision", type: "number", description: "Maximum fraction digits for number/decimal/money display." },
       { name: "format", type: '"short" | "medium" | "long" | "full"', description: "Date/datetime display preset. Omitted shows the raw stored value." },

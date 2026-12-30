@@ -73,6 +73,15 @@ export interface DataTableColumn<Row = Record<string, unknown>> {
    * select/combobox, the unique column values are derived from the rows.
    * A function keeps options reactive (e.g. server-provided facets). */
   options?: DataTableFilterOption[] | (() => DataTableFilterOption[]);
+  /** Initial value used when the `+` draft row is opened. A getter is
+   * evaluated once at that moment (e.g. `() => today()`), so it can read
+   * reactive state without overwriting later edits. Normalized by column type;
+   * ignored for existing rows. */
+  defaultValue?: PropValue<unknown>;
+  /** Allow typing a new value in the combobox inline editor. */
+  creatable?: boolean;
+  /** Custom label for the combobox create row. */
+  createLabel?: (value: string) => string;
   /** ISO 4217 currency code for money columns (omitted = locale default). */
   currency?: string;
   /** Maximum fraction digits for number/decimal/money display. */
