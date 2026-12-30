@@ -9,6 +9,11 @@ export interface PopperOptions {
   padding?: number;
   /** Match the floating element's width to the anchor's width. */
   matchWidth?: boolean;
+  /**
+   * At least as wide as the anchor, growing to fit its content (capped to the
+   * viewport). Takes precedence over `matchWidth`.
+   */
+  autosize?: boolean;
   /** Flip to the opposite side when there is not enough room. */
   flip?: boolean;
 }
@@ -32,6 +37,7 @@ export function createPopper(
     alignOffset = 0,
     padding = 8,
     matchWidth = false,
+    autosize = false,
     flip = true,
   } = options;
 
@@ -43,14 +49,17 @@ export function createPopper(
     // otherwise report the full body width and end up clamped to the left.
     floating.style.position = "fixed";
     const prevWidth = floating.style.width;
-    if (matchWidth) floating.style.width = `${a.width}px`;
+    if (matchWidth && !autosize) floating.style.width = `${a.width}px`;
     else floating.style.width = "max-content";
-    const fw = floating.offsetWidth;
+    let fw = floating.offsetWidth;
     const fh = floating.offsetHeight;
-    if (!matchWidth) floating.style.width = prevWidth;
+    if (!matchWidth && !autosize) floating.style.width = prevWidth;
 
     const vw = document.documentElement.clientWidth;
     const vh = document.documentElement.clientHeight;
+    if (autosize) {
+      fw = Math.min(Math.max(a.width, fw), Math.max(0, vw - padding * 2));
+    }
 
     let s = side;
     if (flip) {
@@ -101,7 +110,8 @@ export function createPopper(
     floating.dataset.side = s;
     floating.style.left = `${x}px`;
     floating.style.top = `${y}px`;
-    if (matchWidth) floating.style.width = `${a.width}px`;
+    if (autosize) floating.style.width = `${fw}px`;
+    else if (matchWidth) floating.style.width = `${a.width}px`;
   };
 
   let raf = 0;

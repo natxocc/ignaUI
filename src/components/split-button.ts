@@ -19,6 +19,8 @@ export interface SplitButtonProps {
   variant?: PropValue<ButtonVariant>;
   size?: PropValue<ButtonSize>;
   disabled?: PropValue<boolean>;
+  /** Grow the menu to fit its longest item when wider than the button group. */
+  autosize?: boolean;
   side?: Side;
   align?: Align;
   sideOffset?: number;
@@ -37,6 +39,7 @@ export function SplitButton(props: SplitButtonProps): Element {
     variant = "default",
     size,
     disabled,
+    autosize = false,
     side = "bottom",
     align = "end",
     sideOffset = 6,
@@ -76,7 +79,8 @@ export function SplitButton(props: SplitButtonProps): Element {
       }) as HTMLElement,
     // Measure against the whole group so the menu is as wide as the split button.
     anchor: () => root as HTMLElement,
-    matchWidth: true,
+    matchWidth: !autosize,
+    autosize,
     side,
     align,
     sideOffset,

@@ -27,6 +27,8 @@ export interface PopupOptions {
   sideOffset?: number;
   alignOffset?: number;
   matchWidth?: boolean;
+  /** At least as wide as the anchor, growing to fit the content. */
+  autosize?: boolean;
   focusOnOpen?: boolean;
   anchor?: HTMLElement | (() => HTMLElement);
   /** Viewport coordinates for context menus. */
@@ -95,6 +97,7 @@ export function createPopup(options: PopupOptions): PopupHandle {
     sideOffset: options.sideOffset,
     alignOffset: options.alignOffset,
     matchWidth: options.matchWidth,
+    autosize: options.autosize,
     point: options.point,
     focusOnOpen: options.focusOnOpen,
     guard,

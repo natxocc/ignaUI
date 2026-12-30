@@ -25,6 +25,7 @@ export interface FloatingOptions {
   sideOffset?: number;
   alignOffset?: number;
   matchWidth?: boolean;
+  autosize?: boolean;
   /** Outside click / Escape dismissal (default true). */
   dismissible?: boolean;
   /** Focus the content (or its first `[data-autofocus]`) when opened. */
@@ -63,6 +64,7 @@ export function createFloating(options: FloatingOptions): () => void {
           sideOffset: options.sideOffset,
           alignOffset: options.alignOffset,
           matchWidth: options.matchWidth,
+          autosize: options.autosize,
         });
       }
 

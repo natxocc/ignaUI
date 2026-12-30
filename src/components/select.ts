@@ -24,6 +24,8 @@ interface SelectSharedProps {
   placeholder?: string;
   disabled?: PropValue<boolean>;
   size?: PropValue<SelectSize>;
+  /** Grow the dropdown to fit its longest option when wider than the trigger. */
+  autosize?: boolean;
   class?: PropValue<string>;
   side?: "top" | "bottom";
   [key: string]: unknown;
@@ -72,6 +74,7 @@ export function Select(props: SelectProps): Element {
     placeholder,
     disabled,
     size,
+    autosize = false,
     class: cls,
     side = "bottom",
     ...rest
@@ -180,7 +183,8 @@ export function Select(props: SelectProps): Element {
     content: menu,
     side: side === "top" ? "top" : "bottom",
     sideOffset: 4,
-    matchWidth: true,
+    matchWidth: !autosize,
+    autosize,
     toggleOnClick: true,
     canOpen: () => !isDisabled(),
     onKeyDown: (e, api) => {

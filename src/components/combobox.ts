@@ -26,6 +26,8 @@ interface ComboboxSharedProps {
   searchPlaceholder?: string;
   empty?: string;
   size?: PropValue<ComboboxSize>;
+  /** Grow the dropdown to fit its longest option when wider than the trigger. */
+  autosize?: boolean;
   class?: PropValue<string>;
   /** Lets the user add values that are not in `items`. */
   creatable?: boolean;
@@ -85,6 +87,7 @@ export function Combobox(props: ComboboxProps): Element {
     searchPlaceholder,
     empty,
     size,
+    autosize = false,
     onQueryChange,
     onSearch,
     loading,
@@ -240,7 +243,8 @@ export function Combobox(props: ComboboxProps): Element {
     side: "bottom",
     align: "start",
     sideOffset: 6,
-    matchWidth: true,
+    matchWidth: !autosize,
+    autosize,
     focusOnOpen: true,
     toggleOnClick: true,
   });

@@ -44,6 +44,23 @@ return div({ class: "flex flex-wrap items-center gap-2" }, [
 ]);`,
     },
     {
+      id: "autosize",
+      label: "Autosize menu",
+      code: `// import { exposeTags } from "ignajs/tags"; // call exposeTags() once
+// import { SplitButton, toast } from "ignaui";
+
+return SplitButton({
+  label: "File",
+  onClick: () => toast("Saved"),
+  autosize: true,
+  items: [
+    { label: "Save", shortcut: "⌘S", onSelect: () => toast("Saved") },
+    { label: "Save as a new template", shortcut: "⇧⌘S", onSelect: () => toast("Template saved") },
+    { label: "Download a copy of the current document", onSelect: () => toast("Downloaded") },
+  ],
+});`,
+    },
+    {
       id: "sizes",
       label: "Sizes",
       code: `// import { exposeTags } from "ignajs/tags"; // call exposeTags() once
@@ -66,6 +83,7 @@ return div({ class: "flex flex-wrap items-center gap-2" }, [
     { name: "variant", type: '"default" | "secondary" | "outline" | "ghost" | "info" | "success" | "warning" | "error"', default: '"default"', description: "Visual style." },
     { name: "size", type: '"sm" | "default" | "lg" | "icon"', description: "Button size; the dropdown menu follows it (icon buttons use default)." },
     { name: "disabled", type: "boolean | (() => boolean)", description: "Disables both actions." },
+    { name: "autosize", type: "boolean", default: "false", description: "Grow the menu to fit its longest item when wider than the button group." },
     { name: "side / align / sideOffset", type: '"top" | "bottom" | "left" | "right" / alignment / number', description: "Dropdown position relative to the trigger." },
   ],
   events: [

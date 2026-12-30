@@ -84,6 +84,22 @@ return div({ class: "flex flex-wrap items-center gap-4 p-12" }, [
 ]);`,
     },
     {
+      id: "autosize",
+      label: "Autosize dropdown",
+      code: `// import { exposeTags } from "ignajs/tags"; // call exposeTags() once
+// import { Select } from "ignaui";
+
+const items = [
+  { value: "short", label: "Short" },
+  { value: "long", label: "A much longer label that would otherwise be truncated by the trigger width" },
+];
+
+return div({ class: "flex flex-col gap-2 w-full max-w-52" }, [
+  Select({ items, autosize: true, placeholder: "Narrow trigger, wide menu" }),
+  p({ class: "demo-desc" }, "The dropdown is at least as wide as the trigger and grows to fit its longest option."),
+]);`,
+    },
+    {
       id: "icons",
       label: "Item icons",
       code: `// import { exposeTags } from "ignajs/tags"; // call exposeTags() once
@@ -115,6 +131,7 @@ return div({ class: "flex flex-col gap-2 w-full max-w-88" }, [
     { name: "multiple", type: "boolean", default: "false", description: "Allow selecting multiple values (value/onValueChange use string[])." },
     { name: "placeholder", type: "string", description: "Text when there is no selection." },
     { name: "size", type: '"sm" | "default" | "lg"', default: '"default"', description: "Control size." },
+    { name: "autosize", type: "boolean", default: "false", description: "Grow the dropdown to fit its longest option when wider than the trigger." },
     { name: "side", type: '"top" | "bottom"', default: '"bottom"', description: "Side where the menu opens." },
     { name: "disabled", type: "boolean | (() => boolean)", description: "Disables the select." },
   ],

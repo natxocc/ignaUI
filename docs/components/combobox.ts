@@ -49,6 +49,22 @@ return div({ class: "flex flex-col gap-2 w-full max-w-88" }, [
 ]);`,
     },
     {
+      id: "autosize",
+      label: "Autosize dropdown",
+      code: `// import { exposeTags } from "ignajs/tags"; // call exposeTags() once
+// import { Combobox } from "ignaui";
+
+const items = [
+  { value: "short", label: "Short" },
+  { value: "long", label: "A much longer label that would otherwise be truncated by the trigger width" },
+];
+
+return div({ class: "flex flex-col gap-2 w-full max-w-52" }, [
+  Combobox({ items, autosize: true, placeholder: "Narrow trigger, wide menu" }),
+  p({ class: "demo-desc" }, "The dropdown is at least as wide as the trigger and grows to fit its longest option."),
+]);`,
+    },
+    {
       id: "creatable",
       label: "Creatable",
       code: `// import { signal } from "ignajs";
@@ -165,6 +181,7 @@ return div({ class: "flex flex-col gap-2 w-full max-w-88" }, [
     { name: "searchPlaceholder", type: "string", description: "Search input placeholder." },
     { name: "empty", type: "string", description: "Message when there are no matches." },
     { name: "size", type: '"sm" | "default" | "lg"', default: '"default"', description: "Control size." },
+    { name: "autosize", type: "boolean", default: "false", description: "Grow the dropdown to fit its longest option when wider than the trigger." },
     { name: "disabled", type: "boolean | (() => boolean)", description: "Disables the field." },
   ],
   events: [
