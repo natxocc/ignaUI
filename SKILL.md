@@ -130,8 +130,8 @@ Component(props?, ...children) → Element
   shows rows/range and numeric stats (Min/Max/Avg/Sum/Count) for selected
   ranges. Toolbar/filter/pagination controls follow table `size`.
   Local mode filters/sorts `rows` in memory. Server mode (`server: true`,
-  usually `mode: "pagination"`) disables local filtering/sorting: search
-  (debounced by `filterDebounceMs`), column filters and sort only emit
+  usually `mode: "pagination"`) disables local filtering/sorting: search and
+  column filters (debounced by `filterDebounceMs`) and sort only emit
   `onFilterChange`/`onSortChange`; control pages reactively with
   `page`, `pageCount`, `onPageChange` and pass the returned page as `rows`.
   `options` on a column also accepts a getter `() => [{value, label}]` for

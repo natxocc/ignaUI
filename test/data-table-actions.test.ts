@@ -143,6 +143,21 @@ describe("DataTable actions", () => {
     root.remove();
   });
 
+  test("date column filter shows translated placeholder text, not a getter", async () => {
+    const root = DataTable({
+      columns: [{ key: "day", header: "Day", filter: "date" as const }],
+      rows: [{ id: 1, day: "2026-01-01" }],
+    });
+    document.body.appendChild(root);
+    await wait();
+    root.querySelector<HTMLButtonElement>(".ig-dt-filter-btn")!.click();
+    await wait();
+    const placeholder = document.body.querySelector(".ig-dt-filter-pop .ig-datepicker-placeholder");
+    expect(placeholder?.textContent).toBe("Select range");
+    expect(placeholder?.textContent).not.toContain("=>");
+    root.remove();
+  });
+
   test("called inside a reactive child getter, viewport writes do not rebuild it in a loop", async () => {
     const proto = HTMLElement.prototype as any;
     const original = Object.getOwnPropertyDescriptor(proto, "clientWidth");

@@ -1260,8 +1260,7 @@ export function DataTable<Row = Record<string, unknown>>(
       };
     colFilters(next);
     page(1);
-    cancelPendingFilter();
-    fireFilterChange();
+    scheduleFilterChange();
   };
   const clearFilter = (key: string) => {
     const next = { ...colFilters() };
@@ -1983,7 +1982,7 @@ export function DataTable<Row = Record<string, unknown>>(
           DatePickerRange({
             size: controlSize,
             class: "ig-dt-filter-control",
-            placeholder: () => t("ig.selectRange")(),
+            placeholder: t("ig.selectRange")(),
             value: () => {
               const c = cur();
               const from = parseIso(c?.value);

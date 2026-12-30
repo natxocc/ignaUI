@@ -595,7 +595,7 @@ return DataTable({
     { name: "height", type: "number | string", default: "420 (virtual)", description: "Viewport height. Applies to virtual mode by default; set it in pagination mode to keep a stable height." },
     { name: "pageSize", type: "number", default: "20", description: "Leaf rows per page (pagination mode)." },
     { name: "server", type: "boolean", default: "false", description: "Server-driven mode: rows arrive already filtered, sorted and paged. Search and column filters only emit onFilterChange and are not applied locally; sorting only emits onSortChange." },
-    { name: "filterDebounceMs", type: "number", default: "250", description: "Debounce in ms for the global search when server is true." },
+    { name: "filterDebounceMs", type: "number", default: "250", description: "Debounce in ms for global search and column filter changes when server is true." },
     { name: "page", type: "number | (() => number)", description: "Controlled current page (server mode). Use with pageCount, onPageChange and a reactive rows source." },
     { name: "pageCount", type: "number | (() => number)", description: "Controlled total page count (server mode)." },
     { name: "pin", type: "string[]", description: 'Column keys pinned to the left, e.g. pin: ["name"]. Pinned headers stay visible while scrolling in both directions.' },
