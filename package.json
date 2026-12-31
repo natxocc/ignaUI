@@ -55,6 +55,7 @@
     "@happy-dom/global-registrator": "^21.0.4",
     "@types/bun": "latest",
     "happy-dom": "^21.0.4",
+    "ignajs": "link:../ignaJS",
     "typescript": "^5.9.3"
   }
 }
