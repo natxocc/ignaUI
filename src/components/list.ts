@@ -158,7 +158,7 @@ export function List(props: ListProps = {}): Element {
     return first === index ? 0 : -1;
   };
 
-  const rowKeyDown = (e: KeyboardEvent, item: ListItem, index: number, key: string): void => {
+  const rowKeyDown = (e: KeyboardEvent, item: ListItem, _index: number, key: string): void => {
     if (item.disabled) return;
     const row = e.currentTarget as HTMLElement;
     if (isNestedInteractive(e.target, row)) return;

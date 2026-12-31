@@ -177,7 +177,6 @@ export function Code(props: CodeProps | Child = {}, ...children: Child[]): Eleme
   };
   
   const copyToClipboard = () => {
-    const lang = typeof language === "function" ? language() : language;
     const codeText = typeof code === "string" ? code : String(code);
     navigator.clipboard.writeText(codeText).then(() => {
       // Could add a toast notification here

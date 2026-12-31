@@ -1,8 +1,8 @@
 import { effect, h, signal, untrack } from "ignajs";
 import type { PropValue } from "ignajs";
 import { cn, mergeClass } from "../core/cn.ts";
-import type { ChartDatum, ChartPointEvent, ChartProps, ChartRect, NormalizedSeries } from "./chart-types.ts";
-import { PALETTE, arcPath, catLabel, clamp, formatNum, lerp, niceMax, normalizeSeries, pieArcs, readData, resolveColor, toNum, yTicks, yTicksRange } from "./chart-utils.ts";
+import type { ChartDatum, ChartProps, ChartRect, NormalizedSeries } from "./chart-types.ts";
+import { PALETTE, arcPath, catLabel, clamp, formatNum, normalizeSeries, pieArcs, readData, resolveColor, toNum, yTicks, yTicksRange } from "./chart-utils.ts";
 import { onCleanup } from "../primitives/dom.ts";
 import { createDismissGuard } from "../primitives/dismissable.ts";
 import { createFloating } from "../primitives/floating.ts";
@@ -108,11 +108,6 @@ export function Chart<T extends ChartDatum = ChartDatum>(props: ChartProps<T>): 
     vrows: { row: ChartDatum; index: number }[];
     dpr: number;
   } | null = null;
-  let animFrom: number[] | null = null;
-  let animTo: number[] | null = null;
-  let animStart = 0;
-  let animDur = 420;
-  let lastDrawKey = "";
 
   const getRows = () => readData(p.data) as ChartDatum[];
   const seriesAll = () => {
@@ -195,9 +190,6 @@ export function Chart<T extends ChartDatum = ChartDatum>(props: ChartProps<T>): 
     if (min > 0) min = 0;
     if (max < 0) max = 0;
     return { min, max };
-  }
-  function yMax(series: NormalizedSeries[], rows: { row: ChartDatum; index: number }[], axis: string = "all") {
-    return yMinMax(series, rows, axis).max;
   }
   function tooltipRange(
     axis: string,
@@ -746,8 +738,7 @@ export function Chart<T extends ChartDatum = ChartDatum>(props: ChartProps<T>): 
     lastDrawnHover = hover();
   }
 
-  function drawPie(ctx: CanvasRenderingContext2D, rect: ChartRect, rows: ChartDatum[], series: NormalizedSeries[], all: NormalizedSeries[], progress: number) {
-    const nameKey = p.name ?? "name";
+  function drawPie(ctx: CanvasRenderingContext2D, rect: ChartRect, rows: ChartDatum[], series: NormalizedSeries[], _all: NormalizedSeries[], progress: number) {
     const valKey = p.value ?? series[0]?.key ?? "value";
     const values = rows.map((r) => Math.max(0, toNum(r[valKey])));
     const o = colorOverrides();
@@ -1006,7 +997,7 @@ export function Chart<T extends ChartDatum = ChartDatum>(props: ChartProps<T>): 
     e.preventDefault();
     brush({ x1: x, y1: y, x2: x, y2: y, active: true });
   });
-  const onMouseUp = (e: MouseEvent) => {
+  const onMouseUp = (_e: MouseEvent) => {
     if (axisDrag()) { axisDrag(null); overlay.style.cursor = "default"; return; }
     const b = brush();
     if (!b?.active) return;
@@ -1047,9 +1038,8 @@ export function Chart<T extends ChartDatum = ChartDatum>(props: ChartProps<T>): 
   window.addEventListener("mouseup", onMouseUp);
   overlay.addEventListener("dblclick", () => { if (zoom() || Object.keys(yDomain()).length) { zoom(null); yDomain({}); animateDraw(); } });
 
-  overlay.addEventListener("click", (e) => {
+  overlay.addEventListener("click", (_e) => {
     if (!p.onSelect) return;
-    const rows = getRows();
     const series = activeSeries();
     const vrows = visibleRows();
     const hov = hover();
@@ -1085,7 +1075,6 @@ export function Chart<T extends ChartDatum = ChartDatum>(props: ChartProps<T>): 
   // legend
   const legend = () => {
     if (!showLegend) return null;
-    const all = seriesAll();
     const items = isPie
       ? getRows().map((row, i) => {
           const k = "__pie_" + i;

@@ -8,7 +8,7 @@ import { Checkbox } from "./checkbox.ts";
 import { Icon } from "./icon.ts";
 import { t } from "../lang/index.ts";
 import { createDnd, isDescendantId } from "../core/dnd.ts";
-import type { DragMove, DropPosition } from "../core/dnd.ts";
+import type { DragMove } from "../core/dnd.ts";
 import { fold } from "../core/text.ts";
 import { highlightText } from "./_highlight.ts";
 

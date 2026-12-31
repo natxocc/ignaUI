@@ -1,7 +1,6 @@
 import type { PropValue } from "ignajs";
 
 export type ChartType = "line" | "area" | "bar" | "pie" | "donut" | "scatter";
-export type ChartXType = "category" | "number" | "time";
 export type ChartDatum = Record<string, unknown>;
 
 export type ChartYAxisId = "left" | "right" | `left${number}` | `right${number}`;

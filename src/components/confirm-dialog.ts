@@ -1,4 +1,3 @@
-import { h } from "ignajs";
 import type { Child, PropValue } from "ignajs";
 import { Dialog } from "./dialog.ts";
 import { Button } from "./button.ts";

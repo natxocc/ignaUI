@@ -194,6 +194,8 @@ export function TokenInput(props: TokenInputProps): Element {
         e.preventDefault();
         query("");
         error("");
+      } else {
+        e.preventDefault();
       }
       open(false);
     }

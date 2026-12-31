@@ -1,6 +1,6 @@
 import { h } from "ignajs";
 import type { Child, PropValue } from "ignajs";
-import { cn, mergeClass } from "../core/cn.ts";
+import { mergeClass } from "../core/cn.ts";
 import { readProp } from "../core/props.ts";
 import type { Align, Side } from "../primitives/popper.ts";
 import { createPopup } from "./_popup.ts";

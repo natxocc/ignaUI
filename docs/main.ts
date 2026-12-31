@@ -22,7 +22,7 @@ import pkg from "../package.json";
 
 exposeTags();
 
-const { div, span, p, header, aside, main, section, h1, h2, h3, ul, li, a, pre, code } = window as any;
+const { div, span, p, header, aside, main, section, h1, h2, h3, ul, li, a } = window as any;
 
 /* ---------------------------------------------------------------- theme -- */
 

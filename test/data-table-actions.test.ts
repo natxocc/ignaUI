@@ -1,6 +1,6 @@
 import "./dom-setup.ts";
 import { describe, expect, test } from "bun:test";
-import { h, signal } from "ignajs";
+import { h, signal, unmount } from "ignajs";
 import { DataTable } from "../src/components/data-table.ts";
 import { Button } from "../src/components/button.ts";
 import { locale } from "../src/lang/index.ts";
@@ -83,7 +83,7 @@ describe("DataTable actions", () => {
     // clearSelection() emptied the selection, so the selection-only action hides again.
     expect(bar.querySelector('button[aria-label="Archive selected"]')).toBeNull();
 
-    root.remove();
+    unmount(root);
   });
 
   test("server mode debounces search, skips local filtering and wires controlled pagination", async () => {
@@ -140,7 +140,7 @@ describe("DataTable actions", () => {
       root.querySelector<HTMLButtonElement>('.ig-pagination-num[aria-current="page"]')
         ?.textContent,
     ).toBe("2");
-    root.remove();
+    unmount(root);
   });
 
   test("date column filter shows translated placeholder text, not a getter", async () => {
@@ -155,7 +155,7 @@ describe("DataTable actions", () => {
     const placeholder = document.body.querySelector(".ig-dt-filter-pop .ig-datepicker-placeholder");
     expect(placeholder?.textContent).toBe("Select range");
     expect(placeholder?.textContent).not.toContain("=>");
-    root.remove();
+    unmount(root);
   });
 
   test("called inside a reactive child getter, viewport writes do not rebuild it in a loop", async () => {
@@ -189,7 +189,7 @@ describe("DataTable actions", () => {
       show(false);
       await wait();
       expect(builds).toBe(1);
-      host.remove();
+      unmount(host);
     } finally {
       if (original) Object.defineProperty(proto, "clientWidth", original);
       else delete proto.clientWidth;
@@ -234,7 +234,7 @@ describe("DataTable actions", () => {
     root2.querySelector<HTMLButtonElement>('button[aria-label="Count"]')!.click();
     expect(filteredCount).toBe(4);
 
-    root.remove();
-    root2.remove();
+    unmount(root);
+    unmount(root2);
   });
 });

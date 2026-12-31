@@ -1,4 +1,4 @@
-import { h, signal } from "ignajs";
+import { h } from "ignajs";
 import type { Child, PropValue } from "ignajs";
 import { cn, mergeClass } from "../core/cn.ts";
 import { useStateValue } from "../core/state.ts";

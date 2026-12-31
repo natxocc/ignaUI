@@ -1,4 +1,3 @@
-import { h } from "ignajs";
 import {
   code,
   div,

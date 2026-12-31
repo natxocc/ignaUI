@@ -31,21 +31,14 @@ import type {
   DataTableCellStyle,
   DataTableColumn,
   DataTableColumnType,
-  DataTableDateFormat,
   DataTableFilter,
-  DataTableRowStyle,
   DataTableFilterOption,
   DataTableMode,
   DataTableProps,
   DataTableRange,
-  DataTableSelect,
   DataTableSelection,
-  DataTableSize,
   DataTableSort,
-  DataTableFilterChange,
-  DataTableSortChange,
   FilterType,
-  SortDir,
 } from "./data-table-types.ts";
 import {
   clamp,
@@ -550,7 +543,7 @@ export function DataTable<Row = Record<string, unknown>>(
     if (server || !srt.length) return list;
     // Check cache.
     if (_sortedRowsCache && _sortedRowsKey) {
-      const [prevList, prevSrt, prevCols] = _sortedRowsKey;
+      const [prevList, prevSrt] = _sortedRowsKey;
       if (list === prevList && srt === prevSrt) return _sortedRowsCache;
     }
     const colsAll = allCols();
@@ -1360,29 +1353,6 @@ export function DataTable<Row = Record<string, unknown>>(
     if (next.has(path)) next.delete(path);
     else next.add(path);
     collapsed(next);
-  };
-
-  const reset = () => {
-    colState(
-      initialColumns.map((c) => ({
-        ...c,
-        visible: c.visible !== false,
-        pinned: pinSet.has(c.key) ? ("left" as const) : (c.pinned ?? false),
-      })),
-    );
-    sorts([]);
-    colFilters({});
-    globalQuery("");
-    groupKeys(groupBy.filter(Boolean));
-    collapsed(new Set());
-    selectedRows(new Set());
-    anchor(null);
-    focus(null);
-    page(1);
-    autofitState(autofit);
-    cancelPendingFilter();
-    fireFilterChange();
-    fireSortChange();
   };
 
   /** Columns + row nodes for an export scope ("selection" needs anchor+focus). */
