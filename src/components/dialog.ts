@@ -20,6 +20,8 @@ export interface DialogProps {
   fullwidth?: boolean;
   /** Take over the whole screen: no margins, border or radius. Wins over `fullwidth`. */
   fullscreen?: boolean;
+  /** Inline style applied to the dialog panel (e.g. a custom width). */
+  style?: PropValue<string>;
   class?: PropValue<string>;
 }
 
@@ -48,6 +50,7 @@ export function dialogOverlay(
       props.fullwidth && "ig-dialog--fullwidth",
       readProp(props.class),
     ),
+    panelStyle: readProp(props.style),
     ...overrides,
   });
 }

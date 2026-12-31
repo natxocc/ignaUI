@@ -38,7 +38,7 @@ export const dataTablePage: ComponentPage = {
   id: "data-table",
   title: "DataTable",
   description:
-    "Virtualized data grid (also exported as DataGrid): Excel-like cell selection by default, optional checkbox selection, sorting (Shift for multi-column), filter popovers built with ignaUI controls, server-driven search/filter/pagination mode, configurable pinned columns, autofit, multilevel grouping tree, master-detail expandable rows (nested tables), fixed header, keyboard navigation, semantic per-cell colors (cellStyle) and CSV/XLSX export. Call DataTable() once: do not rebuild it inside a reactive child getter or computed, or viewport updates can loop and freeze the tab; toggle hidden/style or update reactive props instead.",
+    "Virtualized data grid (also exported as DataGrid): Excel-like cell selection by default, optional checkbox selection, sorting (Shift for multi-column), filter popovers built with ignaUI controls, server-driven search/filter/pagination mode, configurable pinned columns, autofit, multilevel grouping tree, master-detail expandable rows (nested tables), inline or dialog editing, fixed header, keyboard navigation, semantic per-cell colors (cellStyle) and CSV/XLSX export. Call DataTable() once: do not rebuild it inside a reactive child getter or computed, or viewport updates can loop and freeze the tab; toggle hidden/style or update reactive props instead.",
   demos: [
     {
       id: "sizes",
@@ -601,6 +601,58 @@ return DataTable({
   },
 });`,
     },
+    {
+      id: "dialog-edit",
+      label: "Edit dialog (full-width Fields + hidden columns)",
+      code: `// import { signal } from "ignajs";
+// import { DataTable } from "ignaui";
+
+const rows = signal([
+  { id: 1, name: "Ana", status: "active", notes: "VIP customer" },
+  { id: 2, name: "Luis", status: "pending", notes: "" },
+]);
+
+const statuses = [
+  { value: "active", label: "Active" },
+  { value: "pending", label: "Pending" },
+];
+
+return DataTable({
+  columns: [
+    { key: "id", header: "ID", width: 64, editable: false },
+    { key: "name", header: "Name", type: "text", dialogOrder: 1 },
+    {
+      key: "status",
+      header: "Status",
+      type: "select",
+      options: statuses,
+      dialogOrder: 2,
+    },
+    {
+      key: "notes",
+      header: "Notes",
+      type: "text",
+      hide: true,
+      dialogOrder: 3,
+    },
+  ],
+  rows,
+  rowKey: (row) => row.id,
+  editable: true,
+  editMode: "dialog",
+  editDialog: {
+    title: (row) => (row ? "Edit " + row.name : "New record"),
+    width: 480,
+  },
+  onSave: (row, original) => {
+    if (original) rows(rows().map((r) => (r.id === original.id ? row : r)));
+    else {
+      const id = Math.max(0, ...rows().map((r) => r.id)) + 1;
+      rows([{ ...row, id }, ...rows()]);
+    }
+  },
+});`,
+    },
   ],
   usage: "DataTable({ PROPS, EVENTS }) · DataGrid({ PROPS, EVENTS })",
   props: [
@@ -627,6 +679,7 @@ return DataTable({
       { name: "format", type: '"short" | "medium" | "long" | "full"', description: "Date/datetime display preset. Omitted shows the raw stored value." },
       { name: "filter", type: '"text" | "number" | "date" | "select" | { type, options? } | false', description: "Legacy explicit filter, or false to opt out of a type-derived filter. Typed columns filter from type automatically." },
       { name: "filterOptions", type: "Array<{ value, label }>", description: "Select filter options (legacy alternative to filter.options)." },
+      { name: "dialogOrder", type: "number", description: "Order of this field in the edit dialog. Omitted: keeps its position in the columns array. Only used when editMode is \"dialog\"." },
       { name: "hide", type: "boolean", default: "false", description: "Hide the column from the table. It still participates in the edit draft and in the edit dialog." },
       { name: "pinned", type: '"left" | "right" | false', description: "Pin the column to a side." },
       { name: "class", type: "string", description: "Extra CSS class for the column cells." },
@@ -646,8 +699,16 @@ return DataTable({
     { name: "pin", type: "string[]", description: 'Column keys pinned to the left, e.g. pin: ["name"]. Pinned headers stay visible while scrolling in both directions.' },
     { name: "autofit", type: "boolean", default: "true", description: "Scale columns to fill the available width." },
     { name: "select", type: '"single" | "multiple" | false', default: "false", description: "Checkbox column at the start of the grid." },
-    { name: "editable", type: "boolean", default: "false", description: "Master switch for inline editing. The + action opens a draft row at the top; selecting one row shows the edit action; selecting a range in one column (2+ rows) shows the range edit action, which opens that column's editor in the toolbar. Save emits onSave/onBatchEdit and Cancel/Escape discards." },
-    { name: "rowEditable", type: "(row) => boolean", description: "Per-row predicate deciding which rows can be edited inline. Omitted: every row can be edited. UI-only gate: enforce the same rule on the server before persisting changes." },
+    { name: "editable", type: "boolean", default: "false", description: "Master switch for editing. The + action opens a draft row at the top (inline) or the edit dialog; selecting one row shows the edit action; selecting a range in one column (2+ rows) shows the range edit action in inline mode. Save emits onSave/onBatchEdit and Cancel/Escape discards." },
+    { name: "editMode", type: '"inline" | "dialog"', default: '"inline"', description: "How the +/pencil actions edit rows. inline opens the draft row; dialog opens a form dialog with one full-width floating-label Field per column (including columns with hide: true) and a fixed footer with Cancel/Save." },
+    { name: "editDialog", type: "DataTableDialogConfig<Row>", description: "Optional dialog configuration for editMode \"dialog\".", of: [
+      { name: "title", type: "Child | ((row) => Child)", description: "Dialog title; a function receives the row being edited (null for new). Defaults to Edit / New." },
+      { name: "description", type: "Child | ((row) => Child)", description: "Description shown under the title." },
+      { name: "width", type: "number | string", description: "Dialog panel width (number in px or CSS width)." },
+      { name: "field", type: "(col, value, write) => Child | false", description: "Custom control for a column; return false to fall back to the type-derived editor." },
+      { name: "onCancel", type: "() => void", description: "Called when the user cancels or closes the dialog." },
+    ] },
+    { name: "rowEditable", type: "(row) => boolean", description: "Per-row predicate deciding which rows can be edited. Omitted: every row can be edited. UI-only gate: enforce the same rule on the server before persisting changes." },
     { name: "filters", type: "boolean", default: "true", description: "Master switch for type-derived superfilters (text/select/combobox: multi-combobox narrowing; number/decimal/money: min/max; date/datetime: range picker)." },
     { name: "expandable", type: "boolean", default: "false", description: "Master-detail rows: adds a leading chevron column and renders expandedContent(row) inline below expanded rows. Each level is an independent DataTable (own columns, selection, editing, footer), so arbitrary nesting depth and lazy loading come for free — expandedContent only runs when the row is expanded and stays mounted while the parent re-renders." },
     { name: "canExpand", type: "(row) => boolean", description: "Per-row predicate deciding which rows show the expand chevron. Omitted: every row can expand." },

@@ -13,6 +13,8 @@ import { Icon } from "./icon.ts";
 import { Tooltip } from "./tooltip.ts";
 import { Button } from "./button.ts";
 import { Checkbox } from "./checkbox.ts";
+import { Dialog } from "./dialog.ts";
+import { Field } from "./field.ts";
 import { ContextMenu } from "./context-menu.ts";
 import { downloadXlsx } from "./data-table-xls.ts";
 import { Combobox } from "./combobox.ts";
@@ -71,6 +73,8 @@ export type {
   DataTableColumn,
   DataTableColumnType,
   DataTableDateFormat,
+  DataTableDialogConfig,
+  DataTableEditMode,
   DataTableFilter,
   DataTableFilterOption,
   DataTableMode,
@@ -178,6 +182,8 @@ export function DataTable<Row = Record<string, unknown>>(
     select = false,
     editable = false,
     rowEditable: rowEditableProp,
+    editMode = "inline",
+    editDialog,
     filters = true,
     expandable = false,
     canExpand,
@@ -2169,9 +2175,11 @@ export function DataTable<Row = Record<string, unknown>>(
   };
   const startNew = () => {
     batchEdit(null);
-    page(1);
-    scrollTop(0);
-    if (viewportEl) viewportEl.scrollTop = 0;
+    if (editMode !== "dialog") {
+      page(1);
+      scrollTop(0);
+      if (viewportEl) viewportEl.scrollTop = 0;
+    }
     editing({
       isNew: true,
       rowId: null,
@@ -2191,6 +2199,10 @@ export function DataTable<Row = Record<string, unknown>>(
   const cancelEdit = () => {
     editing(null);
     clearTableSelection();
+  };
+  const cancelDialogEdit = () => {
+    cancelEdit();
+    editDialog?.onCancel?.();
   };
   const saveEdit = () => {
     const ed = editing();
@@ -2338,6 +2350,104 @@ export function DataTable<Row = Record<string, unknown>>(
     }
   };
 
+  const dialogColumns = (row: Row | null): DataTableColumn<Row>[] => {
+    const cols = allCols().filter((col) => colEditable(col, row));
+    return cols
+      .map((col, index) => ({ col, index }))
+      .sort((a, b) => {
+        const ao = a.col.dialogOrder;
+        const bo = b.col.dialogOrder;
+        if (ao == null && bo == null) return a.index - b.index;
+        if (ao == null) return 1;
+        if (bo == null) return -1;
+        return ao - bo || a.index - b.index;
+      })
+      .map((entry) => entry.col);
+  };
+
+  const dialogField = (col: DataTableColumn<Row>, ed: EditSession): Child => {
+    const write = (v: unknown) => {
+      ed.values[col.key] = v;
+    };
+    const custom = editDialog?.field?.(col, ed.values[col.key], write);
+    const control =
+      custom != null && custom !== false
+        ? custom
+        : editorFor(col, ed.values);
+    return Field(
+      { label: col.header, float: true, class: "ig-dt-dialog-field" },
+      control,
+    );
+  };
+
+  const dialogBody = (): Child => {
+    const ed = editing();
+    if (!ed || editMode !== "dialog") return null;
+    return h(
+      "div",
+      { class: "ig-dt-dialog-body" },
+      dialogColumns(ed.original).map((col) => dialogField(col, ed)),
+    );
+  };
+
+  const resolveDialogText = (
+    value: Child | ((row: Row | null) => Child) | undefined,
+    ed: EditSession | null,
+  ): Child => {
+    if (value == null) return null;
+    if (typeof value === "function") {
+      return (value as (row: Row | null) => Child)(ed ? ed.original : null);
+    }
+    return value;
+  };
+
+  const dialogWidth = editDialog?.width;
+  const dialogStyle =
+    dialogWidth == null
+      ? undefined
+      : `width:${
+          typeof dialogWidth === "number" ? `${dialogWidth}px` : dialogWidth
+        };max-width:calc(100vw - 2rem);`;
+
+  const editDialogEl = Dialog(
+    {
+      open: () => editMode === "dialog" && editing() !== null,
+      onOpenChange: (open: boolean) => {
+        if (!open) cancelDialogEdit();
+      },
+      title: () => {
+        const ed = editing();
+        const custom = resolveDialogText(editDialog?.title, ed);
+        if (custom != null) return custom;
+        return ed?.isNew ? t("ig.new")() : t("ig.edit")();
+      },
+      ...(editDialog?.description != null
+        ? {
+            description: () =>
+              resolveDialogText(editDialog.description, editing()),
+          }
+        : {}),
+      style: dialogStyle,
+      class: "ig-dt-edit-dialog",
+      footer: [
+        Button(
+          {
+            variant: "outline",
+            onclick: cancelDialogEdit,
+          },
+          t("ig.cancel"),
+        ),
+        Button(
+          {
+            onclick: saveEdit,
+          },
+          t("ig.save"),
+        ),
+      ],
+    },
+    () => dialogBody(),
+  );
+
   const formatDisplay = (
     col: DataTableColumn<Row>,
     raw: unknown,
@@ -2409,7 +2519,7 @@ export function DataTable<Row = Record<string, unknown>>(
     const w = windowed();
     const cs = visibleCols();
     const cw = colWindowState();
-    const activeEdit = editing();
+    const activeEdit = editMode === "dialog" ? null : editing();
     const out: Child[] = [];
     const colCount = cs.length + leadCount();
     const spacerCell = (count: number) =>
@@ -3021,7 +3131,7 @@ export function DataTable<Row = Record<string, unknown>>(
     Toolbar({ group: true, class: "ig-dt-actions-left" }, [
       () => {
         if (batchEdit()) return batchControls();
-        if (editing()) {
+        if (editing() && editMode === "inline") {
           return [
             iconBtn({
               name: "check",
@@ -3050,7 +3160,7 @@ export function DataTable<Row = Record<string, unknown>>(
           rowsSel.length === 1 ? rowsSel[0]! : null;
         let range: ReturnType<typeof singleColumnRange> = null;
         if (editable && !editTarget && rowsSel.length === 0) {
-          range = singleColumnRange();
+          if (editMode === "inline") range = singleColumnRange();
           if (!range) {
             const cell = singleSelectedCell();
             if (cell) editTarget = { row: cell.row, rowIndex: cell.rowIndex };
@@ -3253,7 +3363,7 @@ export function DataTable<Row = Record<string, unknown>>(
   const root = h(
     "div",
     { ...rest, class: mergeClass("ig-data-table ig-dt", cls) },
-    [actionsBar, shell, footerBar],
+    [actionsBar, shell, footerBar, editDialogEl],
   ) as HTMLElement;
 
   if (typeof window !== "undefined") {
@@ -3264,6 +3374,7 @@ export function DataTable<Row = Record<string, unknown>>(
     };
     window.addEventListener("mouseup", onUp);
     const onEditKey = (e: KeyboardEvent) => {
+      if (editMode === "dialog") return;
       if (e.key !== "Escape" || (!editing() && !batchEdit())) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest?.(".ig-datepicker-panel, .ig-combobox-panel")) return;

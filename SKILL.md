@@ -148,6 +148,16 @@ Component(props?, ...children) → Element
   Combobox columns accept `creatable: true` (plus optional `createLabel`) so
   `onSave` receives a newly typed value. Both are UI-only gates: enforce the
   same rule on the server before persisting.
+  `editMode: "dialog"` swaps the inline draft row for a Dialog with one
+  full-width floating-label `Field` per editable column (including columns with
+  `hide: true`, which are hidden from the table but still edited and saved) and
+  a fixed footer with Cancel/Save; `onSave(row, original)` keeps the same
+  contract. `dialogOrder?: number` on a column reorders its field (omitted =
+  columns array order). `editDialog?: { title?, description?, width?, field?(col,
+  value, write), onCancel? }` configures the dialog (title/description can be a
+  function receiving the edited row or null for new; `field` returns a custom
+  control or false to use the type-derived editor). Batch range editing is
+  disabled in dialog mode.
   Call `DataTable()` **once** during component construction. Never call it
   inside a reactive child getter/computed or a conditional `() => ...` that
   re-runs on state changes: the table creates effects and initializes local
@@ -175,7 +185,8 @@ Component(props?, ...children) → Element
   columns/selection/editing, so nesting is unlimited (master → detail → …).
   `columns` take `header, cell, align, width, minWidth, sortable,
   sortValue, filter: "text"|"number"|"date"|"select", filterOptions,
-  pinned: "left"|"right", hide`. Per-cell styling hooks:
+  pinned: "left"|"right", hide (hides the column from the table; it still
+  participates in the edit draft/dialog)`. Per-cell styling hooks:
   `cellStyle(row, value) => {background?, color?, bold?, italic?}` colors the
   whole <td> AND is forwarded to XLSX export as real Excel fills/fonts (use it
   when the color must survive into the file); `cellClass(row, value) => string`

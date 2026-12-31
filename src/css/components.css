@@ -2753,6 +2753,14 @@ a.ig-message-file:hover { background: color-mix(in srgb, currentColor 14%, trans
 .ig-dt-batch-label { font-size: 0.75rem; font-weight: 600; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 10rem; }
 .ig-dt-batch .ig-dt-editor { width: 220px; max-width: 220px; flex: 0 1 220px; }
 .ig-dt-batch .ig-dt-editor.ig-datepicker-trigger { width: auto; min-width: 140px; }
+.ig-dt-dialog-body { display: flex; flex-direction: column; gap: 1rem; }
+.ig-dt-dialog-field { width: 100%; }
+.ig-dt-dialog-field .ig-field-control,
+.ig-dt-dialog-field .ig-input,
+.ig-dt-dialog-field .ig-select-root,
+.ig-dt-dialog-field .ig-select-trigger,
+.ig-dt-dialog-field .ig-combobox-trigger,
+.ig-dt-dialog-field .ig-datepicker-trigger { width: 100%; max-width: 100%; }
 .ig-dt-table .ig-dt-td {
   height: var(--ig-dt-row-h);
   padding: var(--ig-dt-cell-py) var(--ig-dt-cell-px);

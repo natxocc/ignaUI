@@ -32,6 +32,7 @@ export interface OverlayOptions {
   footer?: Child;
   content?: Child | Child[];
   panelClass?: string;
+  panelStyle?: string;
 }
 
 const CLOSE_SVG = (): Element => Icon({ name: "x", size: 16 });
@@ -85,6 +86,7 @@ export function createOverlay(options: OverlayOptions): Element {
       "div",
       {
         class: cn("ig-overlay-panel", options.panelClass),
+        style: options.panelStyle || undefined,
         role: options.role,
         "aria-modal": "true",
         tabindex: "-1",

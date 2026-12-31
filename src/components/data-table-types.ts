@@ -4,6 +4,7 @@ import type { IconName } from "./icon.ts";
 
 export type DataTableSize = "sm" | "default" | "lg";
 export type DataTableMode = "virtual" | "pagination";
+export type DataTableEditMode = "inline" | "dialog";
 export type DataTableSelect = "single" | "multiple" | false;
 export type SortDir = "asc" | "desc";
 export type FilterType = "text" | "number" | "date" | "select";
@@ -91,6 +92,9 @@ export interface DataTableColumn<Row = Record<string, unknown>> {
   /** Explicit legacy filter, or `false` to opt out of the type-derived filter. */
   filter?: FilterType | { type: FilterType; options?: DataTableFilterOption[] } | false;
   filterOptions?: DataTableFilterOption[];
+  /** Order of this field in the edit dialog. Omitted = position of the
+   * column in the array. Only used when editMode is "dialog". */
+  dialogOrder?: number;
   /** Hide the column from the table. The column still participates in the
    * edit draft and, when `editMode` is "dialog", it is rendered as a field
    * in the edit dialog. Default false. */
@@ -227,6 +231,26 @@ export interface DataTableAction<Row = Record<string, unknown>> {
   class?: string;
 }
 
+/** Configuration for the edit dialog opened when `editMode` is "dialog". */
+export interface DataTableDialogConfig<Row = Record<string, unknown>> {
+  /** Title of the dialog. A function receives the row being edited
+   * (null for new). Default: "Edit" / "New". */
+  title?: Child | ((row: Row | null) => Child);
+  /** Description shown under the title. */
+  description?: Child | ((row: Row | null) => Child);
+  /** Panel width (number in px or any CSS width). */
+  width?: number | string;
+  /** Render a custom control for a column instead of the type-derived
+   * editor. Return false to fall back to the default editor. */
+  field?: (
+    col: DataTableColumn<Row>,
+    value: unknown,
+    write: (v: unknown) => void,
+  ) => Child | false;
+  /** Called when the user cancels/closes the dialog. */
+  onCancel?: () => void;
+}
+
 export interface DataTableProps<Row = Record<string, unknown>> {
   columns: DataTableColumn<Row>[];
   rows: Row[] | (() => Row[]);
@@ -265,6 +289,12 @@ export interface DataTableProps<Row = Record<string, unknown>> {
   select?: DataTableSelect;
   /** Enable inline row editing across columns (master switch). Default false. */
   editable?: boolean;
+  /** How the +/pencil actions edit rows. "inline" (default) opens the
+   * draft row; "dialog" opens a form dialog with one full-width Field per
+   * column. */
+  editMode?: DataTableEditMode;
+  /** Optional dialog configuration for editMode "dialog". */
+  editDialog?: DataTableDialogConfig<Row>;
   /** Per-row predicate deciding which rows can be edited inline. Omitted:
    * every row can be edited. UI-only gate; enforce the same rule on the
    * server before persisting changes. */
