@@ -627,7 +627,7 @@ return DataTable({
       { name: "format", type: '"short" | "medium" | "long" | "full"', description: "Date/datetime display preset. Omitted shows the raw stored value." },
       { name: "filter", type: '"text" | "number" | "date" | "select" | { type, options? } | false', description: "Legacy explicit filter, or false to opt out of a type-derived filter. Typed columns filter from type automatically." },
       { name: "filterOptions", type: "Array<{ value, label }>", description: "Select filter options (legacy alternative to filter.options)." },
-      { name: "visible", type: "boolean", default: "true", description: "Show/hide the column." },
+      { name: "hide", type: "boolean", default: "false", description: "Hide the column from the table. It still participates in the edit draft and in the edit dialog." },
       { name: "pinned", type: '"left" | "right" | false', description: "Pin the column to a side." },
       { name: "class", type: "string", description: "Extra CSS class for the column cells." },
     ] },

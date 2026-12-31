@@ -175,7 +175,7 @@ Component(props?, ...children) → Element
   columns/selection/editing, so nesting is unlimited (master → detail → …).
   `columns` take `header, cell, align, width, minWidth, sortable,
   sortValue, filter: "text"|"number"|"date"|"select", filterOptions,
-  pinned: "left"|"right", visible`. Per-cell styling hooks:
+  pinned: "left"|"right", hide`. Per-cell styling hooks:
   `cellStyle(row, value) => {background?, color?, bold?, italic?}` colors the
   whole <td> AND is forwarded to XLSX export as real Excel fills/fonts (use it
   when the color must survive into the file); `cellClass(row, value) => string`

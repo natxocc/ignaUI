@@ -214,13 +214,13 @@ export function DataTable<Row = Record<string, unknown>>(
   const colState = signal(
     initialColumns.map((c) => ({
       ...c,
-      visible: c.visible !== false,
+      hide: c.hide === true,
       pinned: pinSet.has(c.key) ? ("left" as const) : (c.pinned ?? false),
     })),
   );
   const allCols = () => colState();
   const visibleCols = () => {
-    const all = colState().filter((c) => c.visible !== false);
+    const all = colState().filter((c) => c.hide !== true);
     return [
       ...all.filter((c) => c.pinned === "left"),
       ...all.filter((c) => !c.pinned),
@@ -476,7 +476,7 @@ export function DataTable<Row = Record<string, unknown>>(
         } else if (
           !colsAll.some(
             (c) =>
-              c.visible !== false &&
+              c.hide !== true &&
               toStr(getVal(row, c.key)).toLowerCase().includes(gq),
           )
         )
@@ -1287,7 +1287,7 @@ export function DataTable<Row = Record<string, unknown>>(
   const toggleColumn = (key: string) => {
     colState(
       colState().map((c) =>
-        c.key === key ? { ...c, visible: c.visible === false } : c,
+        c.key === key ? { ...c, hide: c.hide !== true } : c,
       ),
     );
   };
@@ -1642,7 +1642,7 @@ export function DataTable<Row = Record<string, unknown>>(
         { label: () => t("ig.moveLeft")(), onSelect: () => moveColumn(key, -1) },
         { label: () => t("ig.moveRight")(), onSelect: () => moveColumn(key, 1) },
       ];
-      const hidden = allCols().filter((x) => x.visible === false);
+      const hidden = allCols().filter((x) => x.hide === true);
       if (hidden.length) {
         items.push("-", {
           label: () => t("ig.showColumns")(),

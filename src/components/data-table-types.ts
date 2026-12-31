@@ -91,7 +91,10 @@ export interface DataTableColumn<Row = Record<string, unknown>> {
   /** Explicit legacy filter, or `false` to opt out of the type-derived filter. */
   filter?: FilterType | { type: FilterType; options?: DataTableFilterOption[] } | false;
   filterOptions?: DataTableFilterOption[];
-  visible?: boolean;
+  /** Hide the column from the table. The column still participates in the
+   * edit draft and, when `editMode` is "dialog", it is rendered as a field
+   * in the edit dialog. Default false. */
+  hide?: boolean;
   pinned?: "left" | "right" | false;
   class?: string;
 }
