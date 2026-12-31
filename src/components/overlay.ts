@@ -1,7 +1,8 @@
-import { h } from "ignajs";
+import { h, untrack } from "ignajs";
 import { t } from "../lang/index.ts";
-import type { Child } from "ignajs";
+import type { Child, PropValue } from "ignajs";
 import { cn } from "../core/cn.ts";
+import { readProp } from "../core/props.ts";
 import { createDismissLayer } from "../primitives/dismissable.ts";
 import { createFocusTrap } from "../primitives/focus-trap.ts";
 import { uid, onCleanup } from "../primitives/dom.ts";
@@ -31,8 +32,8 @@ export interface OverlayOptions {
   description?: Child;
   footer?: Child;
   content?: Child | Child[];
-  panelClass?: string;
-  panelStyle?: string;
+  panelClass?: PropValue<string>;
+  panelStyle?: PropValue<string>;
 }
 
 const CLOSE_SVG = (): Element => Icon({ name: "x", size: 16 });
@@ -85,8 +86,8 @@ export function createOverlay(options: OverlayOptions): Element {
     const panel = h(
       "div",
       {
-        class: cn("ig-overlay-panel", options.panelClass),
-        style: options.panelStyle || undefined,
+        class: cn("ig-overlay-panel", readProp(options.panelClass)),
+        style: readProp(options.panelStyle) || undefined,
         role: options.role,
         "aria-modal": "true",
         tabindex: "-1",
@@ -116,7 +117,9 @@ export function createOverlay(options: OverlayOptions): Element {
   // Fullscreen panels cover the whole viewport: fading an opaque full-screen
   // layer reads as the entire page blinking/refreshing. Close them instantly
   // (like Winbox) while smaller overlays keep their fade/zoom/slide.
-  const fullscreen = options.panelClass?.includes("ig-dialog--fullscreen") === true;
+  const fullscreen = untrack(
+    () => readProp(options.panelClass)?.includes("ig-dialog--fullscreen") === true,
+  );
 
   const disposePortal = createPortal({
     open: options.open,

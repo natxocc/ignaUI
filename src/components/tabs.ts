@@ -54,7 +54,9 @@ export function Tabs(props: TabsProps): Element {
   const isClosable = (item: TabItem): boolean =>
     item.closable ??
     (readProp(closable) ?? false);
-  const first = getItems()[0]?.value ?? "";
+  // Seed only: reading items here must not subscribe the caller's effect to
+  // signals that change when tabs are added/removed.
+  const first = untrack(() => getItems()[0]?.value ?? "");
   const state = useStateValue<string>(value, first, onValueChange);
   const base = uid("ig-tabs");
   const variantValue = (): TabsVariant =>
@@ -160,7 +162,9 @@ export function Tabs(props: TabsProps): Element {
       ),
   );
 
-  const keepAliveMode = Boolean(readProp(keepAlive, false));
+  // The panel shape is decided at mount time; don't subscribe the caller to
+  // the prop read that chooses it.
+  const keepAliveMode = Boolean(untrack(() => readProp(keepAlive, false)));
   const panel = keepAliveMode
     ? h("div", { class: "ig-tabs-panels" })
     : h(

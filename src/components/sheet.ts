@@ -1,5 +1,4 @@
 import type { Child } from "ignajs";
-import { readProp } from "../core/props.ts";
 import { dialogOverlay } from "./dialog.ts";
 import type { DialogProps } from "./dialog.ts";
 import type { OverlayVariant } from "./overlay.ts";
@@ -27,7 +26,6 @@ export function Drawer(props: DrawerProps, ...kids: Child[]): Element {
     {
       variant,
       role: "dialog",
-      panelClass: readProp(props.class),
     },
     kids,
   );

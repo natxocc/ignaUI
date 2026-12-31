@@ -1,4 +1,4 @@
-import { effect, h, signal } from "ignajs";
+import { effect, h, signal, untrack } from "ignajs";
 import { readProp } from "../core/props.ts";
 import type { Child, PropValue } from "ignajs";
 import { cn, mergeClass } from "../core/cn.ts";
@@ -272,6 +272,6 @@ export function Toaster(props: ToasterProps = {}): Element {
   });
 
   // Ensure default container exists for aria/live region stability.
-  containerFor(resolved());
+  untrack(() => containerFor(resolved()));
   return host;
 }

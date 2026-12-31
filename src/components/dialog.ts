@@ -45,12 +45,13 @@ export function dialogOverlay(
     description: props.description,
     footer: props.footer,
     content: flattenChildren(kids),
-    panelClass: cn(
-      props.fullscreen && "ig-dialog--fullscreen",
-      props.fullwidth && "ig-dialog--fullwidth",
-      readProp(props.class),
-    ),
-    panelStyle: readProp(props.style),
+    panelClass: () =>
+      cn(
+        props.fullscreen && "ig-dialog--fullscreen",
+        props.fullwidth && "ig-dialog--fullwidth",
+        readProp(props.class),
+      ),
+    panelStyle: props.style,
     ...overrides,
   });
 }
