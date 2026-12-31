@@ -15,6 +15,15 @@ export interface DateRange {
   to: Date | null;
 }
 
+/** Year and zero-based month (0 = January … 11 = December, like Date#getMonth). */
+export interface YearMonth {
+  year: number;
+  month: number;
+}
+
+/** "month" is the day grid; "year" shows the 12 months of a year. */
+export type CalendarView = "month" | "year";
+
 /** 0 = Sunday … 6 = Saturday. */
 export type WeekStart = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -29,25 +38,42 @@ const calendarStyles = cva("ig-calendar", {
   },
 });
 
-export interface CalendarProps {
-  value?: PropValue<Date | null>;
-  onValueChange?: (date: Date) => void;
-  /** Month shown initially (defaults to the value's month, or today). */
+interface CalendarBaseProps {
+  /** Month shown initially (defaults to the value's month/year, or today). */
   defaultMonth?: Date;
-  /** When this becomes true, snap the month view back to the current value. */
+  /** When this becomes true, snap the view back to the current value. */
   open?: PropValue<boolean>;
-  /** First day of the week (0 = Sunday … 6 = Saturday). Default 0. */
+  /** First day of the week (0 = Sunday … 6 = Saturday). Default 1 (Monday). */
   weekStartsOn?: WeekStart | (() => WeekStart);
   locale?: string;
   min?: Date;
   max?: Date;
-  /** Show an hour slider (0–23, step 1h) below the grid; picked dates carry the hour. */
+  /** Show an hour slider (0–23, step 1h) below the grid; picked dates carry the hour. Ignored in year view. */
   time?: boolean;
   /** Grid scale: compact, default or roomy. */
   size?: PropValue<CalendarSize>;
   class?: PropValue<string>;
   [key: string]: unknown;
 }
+
+export interface CalendarMonthProps extends CalendarBaseProps {
+  /** "month" (default): day grid; clicking a day emits a Date. */
+  view?: "month";
+  value?: PropValue<Date | null>;
+  onValueChange?: (date: Date) => void;
+}
+
+export interface CalendarYearProps extends CalendarBaseProps {
+  /** "year": 12 month buttons with year-only arrows; clicking a month emits YearMonth. */
+  view: "year";
+  /** Seeds the displayed year and highlights the selected month. */
+  value?: PropValue<Date | null>;
+  onValueChange?: (value: YearMonth) => void;
+  /** Called with the picked month as a half-open range: 1st 00:00 → 1st of next month 00:00. */
+  onMonthRange?: (range: DateRange) => void;
+}
+
+export type CalendarProps = CalendarMonthProps | CalendarYearProps;
 
 export interface CalendarRangeProps {
   value?: PropValue<DateRange | null>;
@@ -56,7 +82,7 @@ export interface CalendarRangeProps {
   defaultMonth?: Date;
   /** When this becomes true, snap the month view back to the current value. */
   open?: PropValue<boolean>;
-  /** First day of the week (0 = Sunday … 6 = Saturday). Default 0. */
+  /** First day of the week (0 = Sunday … 6 = Saturday). Default 1 (Monday). */
   weekStartsOn?: WeekStart | (() => WeekStart);
   locale?: string;
   min?: Date;
@@ -237,18 +263,46 @@ interface CalendarNavOptions {
   getView: () => Date;
   setView: (view: Date) => void;
   locale?: string;
+  /** Year view: « ‹ Year › » with single chevrons that step a full year. */
+  yearOnly?: boolean;
 }
 
 const NAV_BTN = "ig-calendar-nav-btn";
 
 /** Month header: « ‹ Month Year › » (outer chevrons step a full year). */
 function calendarNav(options: CalendarNavOptions): Element {
-  const { getView, setView, locale } = options;
+  const { getView, setView, locale, yearOnly } = options;
   const monthName = (): string => {
     const month = formatWith(getView(), { month: "long" }, locale);
     return month.charAt(0).toUpperCase() + month.slice(1);
   };
   const yearLabel = (): string => String(getView().getFullYear());
+
+  if (yearOnly) {
+    return h("div", { class: "ig-calendar-nav" }, [
+      h(
+        "button",
+        {
+          type: "button",
+          class: NAV_BTN,
+          "aria-label": t("ig.previousYear"),
+          onclick: () => setView(addYears(getView(), -1)),
+        },
+        CHEVRONS("left"),
+      ),
+      h("span", { class: "ig-calendar-year-title", "aria-live": "polite" }, yearLabel),
+      h(
+        "button",
+        {
+          type: "button",
+          class: NAV_BTN,
+          "aria-label": t("ig.nextYear"),
+          onclick: () => setView(addYears(getView(), 1)),
+        },
+        CHEVRONS("right"),
+      ),
+    ]);
+  }
 
   return h("div", { class: "ig-calendar-nav" }, [
     h("div", { class: "ig-calendar-nav-group" }, [
@@ -302,6 +356,54 @@ function calendarNav(options: CalendarNavOptions): Element {
   ]);
 }
 
+interface YearGridOptions {
+  year: number;
+  selected: Date | null;
+  locale?: string;
+  min?: Date;
+  max?: Date;
+  onPick: (month: number) => void;
+}
+
+/** 12 month buttons (4 × 3) for the year view. */
+function yearGrid(options: YearGridOptions): Element {
+  const { year, selected, locale, min, max, onPick } = options;
+  const today = new Date();
+  const cells: Element[] = [];
+
+  for (let month = 0; month < 12; month++) {
+    const first = new Date(year, month, 1);
+    const last = new Date(year, month + 1, 0);
+    const disabled =
+      (min !== undefined && last < startOfDay(min)) ||
+      (max !== undefined && first > startOfDay(max));
+    const active =
+      !!selected && selected.getFullYear() === year && selected.getMonth() === month;
+    const isCurrent = today.getFullYear() === year && today.getMonth() === month;
+
+    cells.push(
+      h(
+        "button",
+        {
+          type: "button",
+          class: cn(
+            "ig-calendar-month-btn",
+            active && "is-selected",
+            isCurrent && "is-today",
+          ),
+          disabled,
+          "aria-selected": active ? "true" : undefined,
+          "aria-label": formatWith(first, { month: "long", year: "numeric" }, locale),
+          onclick: () => onPick(month),
+        },
+        formatWith(first, { month: "short" }, locale),
+      ),
+    );
+  }
+
+  return h("div", { class: "ig-calendar-months" }, cells);
+}
+
 interface HourSliderOptions {
   /** Visible row label (reactive getter or string); omit for a bare slider. */
   label?: Child;
@@ -327,34 +429,40 @@ function hourSlider(options: HourSliderOptions): Element {
   ]);
 }
 
-/** Calendar — month grid with single-date selection. */
+/** Calendar — month grid with single-date selection, or a year view. */
 export function Calendar(props: CalendarProps = {}): Element {
   const {
     value,
     onValueChange,
     defaultMonth,
     open,
-    weekStartsOn = 0,
+    weekStartsOn = 1,
     locale,
     min,
     max,
     time,
     size,
+    view: viewMode = "month",
     class: cls,
     ...rest
   } = props;
+  const isYear = viewMode === "year";
+  const change = onValueChange as ((value: Date | YearMonth) => void) | undefined;
+  const monthRange = (props as CalendarYearProps).onMonthRange;
 
-  const selected = useStateValue<Date | null>(
-    value,
-    null,
-    onValueChange ? (v) => v !== null && onValueChange(v) : undefined,
-  );
+  // Month view emits Date; year view emits { year, month } (month 0-11).
+  const emit = (v: Date | null): void => {
+    if (!v || !change) return;
+    if (isYear) change({ year: v.getFullYear(), month: v.getMonth() });
+    else change(v);
+  };
+  const selected = useStateValue<Date | null>(value, null, change ? emit : undefined);
   const view = monthView(defaultMonth, () => selected.read(), open);
 
   // Hour of day for the picked date; follows external value changes too.
   // Untracked seed read: construction must not subscribe the caller's scope.
   const hour = signal(untrack(() => selected.read()?.getHours() ?? 0));
-  if (time) {
+  if (time && !isYear) {
     effect(() => {
       const v = selected.read();
       if (v && v.getHours() !== hour()) hour(v.getHours());
@@ -376,15 +484,35 @@ export function Calendar(props: CalendarProps = {}): Element {
         selected.write(time ? withHour(startOfDay(day), hour()) : day),
     });
 
-  return h(
-    "div",
-    { ...rest, class: mergeClass(calendarStyles({ size }), cls) },
-    [
-      calendarNav({
-        getView: view.read,
-        setView: view.write,
-        locale,
-      }),
+  const renderYear = (): Element =>
+    yearGrid({
+      year: view.read().getFullYear(),
+      selected: selected.read(),
+      locale,
+      min,
+      max,
+      onPick: (month) => {
+        const year = view.read().getFullYear();
+        selected.write(new Date(year, month, 1));
+        monthRange?.({
+          from: new Date(year, month, 1, 0, 0, 0),
+          to: new Date(year, month + 1, 1, 0, 0, 0),
+        });
+      },
+    });
+
+  const content: Element[] = [
+    calendarNav({
+      getView: view.read,
+      setView: view.write,
+      locale,
+      yearOnly: isYear,
+    }),
+  ];
+  if (isYear) {
+    content.push(h("div", { class: "ig-calendar-body" }, () => renderYear()));
+  } else {
+    content.push(
       h(
         "div",
         { class: "ig-calendar-weekdays" },
@@ -398,19 +526,33 @@ export function Calendar(props: CalendarProps = {}): Element {
           ),
       ),
       h("div", { class: "ig-calendar-body" }, () => renderGrid()),
-      time
-        ? hourSlider({
-            label: t("ig.hour"),
-            value: () => hour(),
-            onChange: (h) => {
-              hour(h);
-              const current = selected.read();
-              if (current) selected.write(withHour(current, h));
-            },
-            locale,
-          })
-        : null,
-    ],
+    );
+    if (time) {
+      content.push(
+        hourSlider({
+          label: t("ig.hour"),
+          value: () => hour(),
+          onChange: (h) => {
+            hour(h);
+            const current = selected.read();
+            if (current) selected.write(withHour(current, h));
+          },
+          locale,
+        }),
+      );
+    }
+  }
+
+  return h(
+    "div",
+    {
+      ...rest,
+      class: mergeClass(
+        mergeClass(calendarStyles({ size }), isYear ? "ig-calendar--year" : undefined),
+        cls,
+      ),
+    },
+    content,
   );
 }
 
@@ -425,7 +567,7 @@ export function CalendarRange(props: CalendarRangeProps = {}): Element {
     onValueChange,
     defaultMonth,
     open,
-    weekStartsOn = 0,
+    weekStartsOn = 1,
     locale,
     min,
     max,

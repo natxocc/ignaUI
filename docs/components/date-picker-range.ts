@@ -229,7 +229,7 @@ return div([
   props: [
     { name: "value", type: "DateRange | null | (() => …)", description: "Controlled range (reactive getter) or initial value." },
     { name: "presets", type: "{ label: string; range: () => DateRange }[]", description: "Quick links next to the calendar." },
-    { name: "weekStartsOn", type: "0..6 | (() => …)", default: "0", description: "First day of the week; 0 = Sunday." },
+    { name: "weekStartsOn", type: "0..6 | (() => …)", default: "1", description: "First day of the week; 0 = Sunday, 1 = Monday." },
     { name: "placeholder", type: "string", description: "Text when there is no range." },
     { name: "locale", type: "string", description: "Locale used to format dates and the calendar." },
     { name: "size", type: '"sm" | "default" | "lg"', description: "Trigger and calendar scale." },

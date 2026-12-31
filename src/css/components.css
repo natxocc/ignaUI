@@ -2313,14 +2313,18 @@ a.ig-message-file:hover { background: color-mix(in srgb, currentColor 14%, trans
 .ig-calendar--sm .ig-calendar-nav { margin-bottom: 0.25rem; }
 .ig-calendar--sm .ig-calendar-nav-btn { width: 1.05rem; height: 1.05rem; }
 .ig-calendar--sm .ig-calendar-month { grid-template-columns: 3.75rem auto; font-size: 0.7rem; }
+.ig-calendar--sm .ig-calendar-year-title { font-size: 0.7rem; }
 .ig-calendar--sm .ig-calendar-weekday { font-size: 0.6rem; }
 .ig-calendar--sm .ig-calendar-day { height: 1.4rem; font-size: 0.66rem; }
+.ig-calendar--sm .ig-calendar-month-btn { height: 1.4rem; font-size: 0.66rem; }
 .ig-calendar--lg { width: 18rem; padding: 0.75rem; }
 .ig-calendar--lg .ig-calendar-nav { margin-bottom: 0.5rem; }
 .ig-calendar--lg .ig-calendar-nav-btn { width: 1.5rem; height: 1.5rem; }
 .ig-calendar--lg .ig-calendar-month { grid-template-columns: 5rem auto; font-size: 0.9rem; }
+.ig-calendar--lg .ig-calendar-year-title { font-size: 0.9rem; }
 .ig-calendar--lg .ig-calendar-weekday { font-size: 0.72rem; }
 .ig-calendar--lg .ig-calendar-day { height: 2.15rem; font-size: 0.82rem; }
+.ig-calendar--lg .ig-calendar-month-btn { height: 2.15rem; font-size: 0.82rem; }
 .ig-calendar-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.25rem; margin-bottom: 0.5rem; }
 .ig-calendar-nav-group { display: flex; align-items: center; gap: 0; }
 .ig-calendar-month {
@@ -2337,6 +2341,7 @@ a.ig-message-file:hover { background: color-mix(in srgb, currentColor 14%, trans
 }
 .ig-calendar-month-name { overflow: hidden; text-align: center; text-overflow: ellipsis; }
 .ig-calendar-year { font-variant-numeric: tabular-nums; text-align: left; }
+.ig-calendar-year-title { font-size: 0.8rem; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
 .ig-calendar-nav-btn {
   display: inline-grid;
   place-content: center;
@@ -2378,6 +2383,24 @@ a.ig-message-file:hover { background: color-mix(in srgb, currentColor 14%, trans
 .ig-calendar-day.is-in-range { background: var(--accent); color: var(--accent-foreground); }
 .ig-calendar-day.is-in-range:hover { background: var(--accent); color: var(--accent-foreground); }
 .ig-calendar-day:disabled { opacity: 0.3; pointer-events: none; }
+.ig-calendar-months { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.125rem; }
+.ig-calendar-month-btn {
+  display: inline-grid;
+  place-content: center;
+  width: 100%;
+  height: 1.75rem;
+  border: none;
+  border-radius: calc(var(--radius) * 0.5);
+  background: transparent;
+  color: var(--foreground);
+  font-size: 0.75rem;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+.ig-calendar-month-btn:hover { background: var(--accent); color: var(--accent-foreground); }
+.ig-calendar-month-btn.is-today { box-shadow: inset 0 0 0 1px var(--border); }
+.ig-calendar-month-btn.is-selected { background: var(--primary); color: var(--primary-foreground); font-weight: 600; }
+.ig-calendar-month-btn:disabled { opacity: 0.3; pointer-events: none; }
 .ig-calendar-time { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
 .ig-calendar-time + .ig-calendar-time { margin-top: 0.25rem; }
 .ig-calendar-time-label { min-width: 2.75rem; color: var(--muted-foreground); font-size: 0.75rem; }

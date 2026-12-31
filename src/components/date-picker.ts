@@ -4,7 +4,15 @@ import { cn, mergeClass } from "../core/cn.ts";
 import { cva } from "../core/variants.ts";
 import { useStateValue } from "../core/state.ts";
 import { pickerShell, type PickerTrigger } from "./_picker.ts";
-import { Calendar, CalendarRange, mirrorControlledRange, type DateRange, type WeekStart } from "./calendar.ts";
+import {
+  Calendar,
+  CalendarRange,
+  mirrorControlledRange,
+  type CalendarView,
+  type DateRange,
+  type WeekStart,
+  type YearMonth,
+} from "./calendar.ts";
 import { Icon } from "./icon.ts";
 import { t } from "../lang/index.ts";
 import { formatDate } from "../lang/format.ts";
@@ -27,10 +35,14 @@ export interface DatePickerProps {
   onValueChange?: (date: Date) => void;
   placeholder?: string;
   locale?: string;
-  /** First day of the week (0 = Sunday … 6 = Saturday). Default 0. */
+  /** First day of the week (0 = Sunday … 6 = Saturday). Default 1 (Monday). */
   weekStartsOn?: WeekStart | (() => WeekStart);
+  /** "month" (default): day grid; "year": month picker that picks the 1st of that month. */
+  view?: CalendarView;
+  /** Year view: called with the picked month as a half-open range (1st 00:00 → next month 1st 00:00). */
+  onMonthRange?: (range: DateRange) => void;
   size?: PropValue<DatePickerSize>;
-  /** Show an hour slider (0–23, step 1h) below the calendar; picked dates carry the hour. */
+  /** Show an hour slider (0–23, step 1h) below the calendar; picked dates carry the hour. Ignored in year view. */
   time?: boolean;
   class?: PropValue<string>;
   /** Custom trigger element, or builder receiving the open state and formatted label/value. */
@@ -49,6 +61,8 @@ export function DatePicker(props: DatePickerProps = {}): Element {
     placeholder,
     locale,
     weekStartsOn,
+    view = "month",
+    onMonthRange,
     size,
     time,
     class: cls,
@@ -100,20 +114,33 @@ export function DatePicker(props: DatePickerProps = {}): Element {
       h(
         "div",
         { class: "ig-datepicker-panel", role: "dialog", tabindex: "-1" },
-        Calendar({
-          value: () => state.read(),
-          onValueChange: (date) => {
-            state.write(date);
-            // With `time` the hour slider lives in this panel; keep it open so
-            // the user can set the hour, then dismiss via outside-click/Escape.
-            if (!time) close();
-          },
-          open,
-          locale,
-          weekStartsOn,
-          time,
-          size,
-        }),
+        view === "year"
+          ? Calendar({
+              view: "year",
+              value: () => state.read(),
+              onValueChange: (ym: YearMonth) => {
+                state.write(new Date(ym.year, ym.month, 1));
+                close();
+              },
+              onMonthRange,
+              open,
+              locale,
+              size,
+            })
+          : Calendar({
+              value: () => state.read(),
+              onValueChange: (date: Date) => {
+                state.write(date);
+                // With `time` the hour slider lives in this panel; keep it open so
+                // the user can set the hour, then dismiss via outside-click/Escape.
+                if (!time) close();
+              },
+              open,
+              locale,
+              weekStartsOn,
+              time,
+              size,
+            }),
       ) as HTMLElement,
   });
 }
@@ -129,7 +156,7 @@ export interface DatePickerRangeProps {
   onValueChange?: (range: DateRange) => void;
   placeholder?: string;
   locale?: string;
-  /** First day of the week (0 = Sunday … 6 = Saturday). Default 0. */
+  /** First day of the week (0 = Sunday … 6 = Saturday). Default 1 (Monday). */
   weekStartsOn?: WeekStart | (() => WeekStart);
   /** Quick range choices rendered beside the calendar. */
   presets?: DateRangePreset[];

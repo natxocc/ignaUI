@@ -4,7 +4,7 @@ export const datePickerPage: ComponentPage = {
   id: "date-picker",
   title: "DatePicker",
   description:
-    "Field that shows the date and opens the calendar on the month of the current value. weekStartsOn chooses the first day of the week (0 = Sunday … 6 = Saturday).",
+    "Field that shows the date and opens the calendar on the month of the current value. weekStartsOn chooses the first day of the week (0 = Sunday … 6 = Saturday). view: \"year\" opens a month picker instead of the day grid.",
   demos: [
     {
       id: "basic",
@@ -25,6 +25,31 @@ return div({ class: "flex flex-col gap-3 items-start" }, [
 ]);`,
     },
     {
+      id: "year-view",
+      label: "Year view",
+      code: `// import { signal } from "ignajs";
+// import { exposeTags } from "ignajs/tags"; // call exposeTags() once
+// import { DatePicker } from "ignaui";
+
+const date = signal(null);
+const range = signal(null);
+
+return div({ class: "flex flex-col gap-3 items-start" }, [
+  DatePicker({
+    view: "year",
+    value: date,
+    onValueChange: (d) => date(d),
+    onMonthRange: (r) => range(r),
+    placeholder: "Pick a month…",
+  }),
+  p({ class: "demo-desc" }, () => "Selected: " + (date() ? date().toDateString() : "none")),
+  p({ class: "demo-desc" }, () => {
+    const r = range();
+    return r ? "Range: " + r.from.toLocaleString() + " → " + r.to.toLocaleString() : "Range: none";
+  }),
+]);`,
+    },
+    {
       id: "week-start",
       label: "Week start",
       code: `// import { signal } from "ignajs";
@@ -39,12 +64,12 @@ return div({ class: "flex flex-col gap-3 items-start" }, [
       value: date,
       onValueChange: (d) => date(d),
       placeholder: "Sunday first",
+      weekStartsOn: 0,
     }),
     DatePicker({
       value: date,
       onValueChange: (d) => date(d),
       placeholder: "Monday first",
-      weekStartsOn: 1,
     }),
   ]),
   p({ class: "demo-desc" }, () => "Selected: " + (date() ? date().toDateString() : "none")),
@@ -156,7 +181,9 @@ return div([
   ],
   props: [
     { name: "value", type: "Date | null | (() => …)", description: "Controlled date (reactive getter) or initial date." },
-    { name: "weekStartsOn", type: "0..6 | (() => …)", default: "0", description: "First day of the week; 0 = Sunday." },
+    { name: "weekStartsOn", type: "0..6 | (() => …)", default: "1", description: "First day of the week; 0 = Sunday, 1 = Monday." },
+    { name: "view", type: '"month" | "year"', default: '"month"', description: "Month view (day grid) or year view (12 month buttons). In year view picking a month selects the 1st of that month at 00:00 and closes the panel." },
+    { name: "onMonthRange", type: "(range: DateRange) => void", description: "Year view only: receives the picked month as a half-open range, from the 1st of the month at 00:00 to the 1st of the next month at 00:00." },
     { name: "placeholder", type: "string", description: "Text when there is no date." },
     { name: "locale", type: "string", description: "Locale used to format the date and calendar." },
     { name: "size", type: '"sm" | "default" | "lg"', description: "Trigger and calendar scale." },
@@ -167,7 +194,8 @@ return div([
     { name: "style / …rest", type: "unknown", description: "Other props (style, disabled, id, aria-*, data-*) are forwarded to the default trigger button." },
   ],
   events: [
-    { name: "onValueChange", type: "(date: Date) => void", description: "Called when a date is chosen." },
+    { name: "onValueChange", type: "(date: Date) => void", description: "Called when a date is chosen. In year view it receives the 1st of the picked month at 00:00." },
+    { name: "onMonthRange", type: "(range: DateRange) => void", description: "Year view only: receives the picked month as a range from the 1st at 00:00 to the 1st of the next month at 00:00." },
     { name: "onOpenChange", type: "(open: boolean) => void", description: "Called when the popup opens or closes." },
   ],
 };

@@ -259,10 +259,14 @@ export type {
 // Components — data, input & navigation
 export { Calendar, CalendarRange } from "./components/calendar.ts";
 export type {
+  CalendarMonthProps,
   CalendarProps,
   CalendarRangeProps,
+  CalendarView,
+  CalendarYearProps,
   DateRange,
   WeekStart,
+  YearMonth,
 } from "./components/calendar.ts";
 export type { PickerTrigger, PickerTriggerState } from "./components/_picker.ts";
 export { DatePicker, DatePickerRange } from "./components/date-picker.ts";

@@ -266,12 +266,20 @@ Component(props?, ...children) → Element
 - `toast({title, description, variant, style: "outline", action, duration,
   persistent}) → id`, `dismissToast(id)`; mount `Toaster({position:
   "bottom-right"})` once.
-- `Calendar({value, onValueChange, min, max, weekStartsOn, locale, time, size})`,
-  `CalendarRange`, `DatePicker`, `DatePickerRange({presets, size})`. `size`
-  (`sm | default | lg`) scales the calendar grid (and the DatePicker trigger).
-  `time: true` adds an hour slider (0–23h, step 1h) below the grid; picked
-  dates carry the hour. CalendarRange/DatePickerRange show one slider per
-  endpoint.
+- `Calendar({value, onValueChange, view: "month" | "year", min, max,
+  weekStartsOn, locale, time, size})`, `CalendarRange`, `DatePicker`,
+  `DatePickerRange({presets, size})`. `size` (`sm | default | lg`) scales the
+  calendar grid (and the DatePicker trigger). `time: true` adds an hour slider
+  (0–23h, step 1h) below the grid; picked dates carry the hour.
+  CalendarRange/DatePickerRange show one slider per endpoint. `view: "year"`
+  (`Calendar` and `DatePicker`) renders `< Year >` with single chevrons
+  stepping years and a 4×3 grid of month buttons; clicking a month emits
+  `{ year, month }` (`month` 0–11) on `Calendar`, selects the 1st of that month
+  at 00:00 on `DatePicker` (closing the panel), and fires
+  `onMonthRange({ from, to })` (half-open: 1st 00:00 → next month 1st 00:00) on
+  both. `value` still seeds the year/selected month, and `min`/`max` disable
+  out-of-range months. `time` is ignored in year view. `weekStartsOn` defaults
+  to 1 (Monday).
 
 ## Helpers & i18n
 
