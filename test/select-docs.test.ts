@@ -1,5 +1,6 @@
 import "./dom-setup.ts";
 import { describe, expect, test } from "bun:test";
+import { unmount } from "ignajs";
 import { selectPage } from "../docs/components/select.ts";
 
 describe("Select docs demo: item icons", () => {
@@ -16,7 +17,7 @@ describe("Select docs demo: item icons", () => {
     trigger.click();
     const dots = document.querySelectorAll(".ig-select-option .ig-select-option-icon > *");
     expect(dots.length).toBe(3);
-    el.remove();
+    unmount(el);
     document.body.innerHTML = "";
   });
 });

@@ -18,6 +18,7 @@ import { codePage } from "./code.ts";
 import { collapsiblePage } from "./collapsible.ts";
 import { comboboxPage } from "./combobox.ts";
 import { commandPage } from "./command.ts";
+import { confirmDialogPage } from "./confirm-dialog.ts";
 import { contextMenuPage } from "./context-menu.ts";
 import { dataTablePage } from "./data-table.ts";
 import { datePickerPage } from "./date-picker.ts";
@@ -116,6 +117,7 @@ export const pages: ComponentPage[] = [
   colorPickerPage,
   comboboxPage,
   commandPage,
+  confirmDialogPage,
   contextMenuPage,
   dataTablePage,
   datePickerPage,

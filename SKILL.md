@@ -261,6 +261,12 @@ Component(props?, ...children) → Element
 - `Dialog({open, onOpenChange, title, description, footer, dismissible,
   showClose, fullwidth?, fullscreen?}, content)` — `Modal` is the
   non-dismissible variant.
+- `ConfirmDialog({open, onOpenChange, title, description?, confirmLabel?,
+  cancelLabel?, variant: "default" | "error", onConfirm, dismissible?})` —
+  modal confirmation for destructive or irreversible actions; defaults to
+  `variant: "error"` and translated button labels. Prefer it over browser
+  `confirm()` or double-click-to-confirm buttons. `onConfirm` runs on confirm
+  and the dialog closes via `onOpenChange(false)`.
 - `Winbox({open, title, footer, defaultPosition, defaultSize, draggable,
   resizable, minimizable, maximizable, closable}, content)` — non-blocking
   floating window (no backdrop, focus trap or scroll lock), portaled to

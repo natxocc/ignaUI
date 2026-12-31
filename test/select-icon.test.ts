@@ -1,5 +1,6 @@
 import "./dom-setup.ts";
 import { describe, expect, test } from "bun:test";
+import { unmount } from "ignajs";
 import { Select } from "../src/components/select.ts";
 
 describe("Select item icon", () => {
@@ -18,7 +19,7 @@ describe("Select item icon", () => {
     expect(opts[0]!.querySelector(".ig-select-option-icon")?.textContent).toBe("●");
     expect(opts[0]!.querySelector(".ig-select-option-label")?.textContent).toBe("Alpha");
     expect(opts[1]!.querySelector(".ig-select-option-icon")).toBeNull();
-    el.remove();
+    unmount(el);
     document.body.innerHTML = "";
   });
 });
