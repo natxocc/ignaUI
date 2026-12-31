@@ -1,4 +1,4 @@
-import { h, signal } from "ignajs";
+import { h, signal, untrack } from "ignajs";
 import { readProp } from "../core/props.ts";
 import { onCleanup } from "../primitives/dom.ts";
 import { Icon } from "./icon.ts";
@@ -164,7 +164,9 @@ export function Menu(props: MenuProps): Element {
   const { items, onSelect, framed, size, class: cls, ...rest } = props;
   const getItems = (): MenuEntry[] =>
     readProp(items);
-  const expanded = signal<string[]>(collectExpanded(getItems()));
+  // Seed only: reading items here must not subscribe the caller's effect to
+  // signals (e.g. DataTable's context target) that change when the menu opens.
+  const expanded = signal<string[]>(untrack(() => collectExpanded(getItems())));
 
   const ctx: RenderCtx = {
     select: (item) => {

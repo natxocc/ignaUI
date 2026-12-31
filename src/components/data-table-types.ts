@@ -319,7 +319,7 @@ export interface DataTableProps<Row = Record<string, unknown>> {
    * (`{ label, icon?, onClick: (ctx) => … }`) for context-aware buttons
    * (selected rows, indexes, full selection, filtered/all rows), or pass raw
    * `Child` buttons/nodes to render as-is. */
-  actions?: DataTableAction<Row>[] | Child | Child[];
+  actions?: (DataTableAction<Row> | Child)[] | Child;
   /** Emitted when an inline edit is committed. `original` is null for a new row
    * created from the "+" action, otherwise the untouched source row. */
   onSave?: (row: Row, original: Row | null) => void;

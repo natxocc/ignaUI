@@ -196,6 +196,40 @@ describe("DataTable actions", () => {
     }
   });
 
+  test("contextmenu inside a reactive child getter keeps the table mounted and shows the menu", async () => {
+    let builds = 0;
+    const host = h(
+      "div",
+      {},
+      () => {
+        builds++;
+        return DataTable({
+          columns,
+          rows,
+          rowKey: (row: Record<string, unknown>) => String(row.id),
+          mode: "pagination",
+          pageSize: 2,
+        });
+      },
+    );
+    document.body.appendChild(host);
+    await wait();
+
+    const cell = host.querySelector<HTMLTableCellElement>("tbody td")!;
+    expect(cell).not.toBeNull();
+    cell.dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, clientX: 12, clientY: 12 }),
+    );
+    await wait();
+
+    expect(builds).toBe(1);
+    const menu = document.body.querySelector(".ig-menu");
+    expect(menu).not.toBeNull();
+    expect(menu!.textContent).toContain("Export CSV");
+
+    unmount(host);
+  });
+
   test("accepts raw Child buttons and reactive table data", async () => {
     const data = signal(rows);
     let rawClicks = 0;
