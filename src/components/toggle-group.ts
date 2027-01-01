@@ -2,6 +2,7 @@ import { h, signal } from "ignajs";
 import { readProp } from "../core/props.ts";
 import type { Child, PropValue } from "ignajs";
 import { mergeClass } from "../core/cn.ts";
+import { createRoving } from "../primitives/roving.ts";
 import { createSelection } from "./_selection.ts";
 import { Toggle } from "./toggle.ts";
 import type { ToggleSize, ToggleVariant } from "./toggle.ts";
@@ -90,30 +91,10 @@ export function ToggleGroup(props: ToggleGroupProps): Element {
       ) ?? [],
     ).filter((el) => !el.disabled);
 
-  const focusAt = (index: number): void => {
-    const all = buttons();
-    if (all.length === 0) return;
-    all[((index % all.length) + all.length) % all.length]?.focus();
-  };
-
-  const onKeyDown = (e: KeyboardEvent): void => {
-    const all = buttons();
-    const idx = all.indexOf(document.activeElement as HTMLButtonElement);
-    if (idx < 0) return;
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-      e.preventDefault();
-      focusAt(idx + 1);
-    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-      e.preventDefault();
-      focusAt(idx - 1);
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      focusAt(0);
-    } else if (e.key === "End") {
-      e.preventDefault();
-      focusAt(all.length - 1);
-    }
-  };
+  const roving = createRoving({
+    items: buttons,
+    orientation: "both",
+  });
 
   const renderItem = (item: ToggleGroupItem): Element => {
     const button = Toggle(
@@ -145,7 +126,7 @@ export function ToggleGroup(props: ToggleGroupProps): Element {
       onkeydown: (e: KeyboardEvent) => {
         (rest.onkeydown as ((ev: KeyboardEvent) => void) | undefined)?.(e);
         if (e.defaultPrevented) return;
-        onKeyDown(e);
+        roving.onKeyDown(e);
       },
     },
     () => getItems().map(renderItem),

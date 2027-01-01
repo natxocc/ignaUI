@@ -2,8 +2,10 @@ import { effect, h, unmount, untrack } from "ignajs";
 import { readProp } from "../core/props.ts";
 import type { Child, PropValue } from "ignajs";
 import { cn, mergeClass } from "../core/cn.ts";
+import { firstEnabled } from "../core/collection.ts";
 import { useStateValue } from "../core/state.ts";
 import { onCleanup, uid } from "../primitives/dom.ts";
+import { createRoving } from "../primitives/roving.ts";
 import { t } from "../lang/index.ts";
 
 export type TabsVariant = "default" | "line" | "boxed";
@@ -72,7 +74,7 @@ export function Tabs(props: TabsProps): Element {
       return;
     }
     if (!list.some((t) => t.value === state.read())) {
-      const next = list.find((t) => !t.disabled) ?? list[0]!;
+      const next = firstEnabled(list) ?? list[0]!;
       state.write(next.value);
     }
   });
@@ -84,30 +86,10 @@ export function Tabs(props: TabsProps): Element {
       ) ?? [],
     );
 
-  const focusAt = (index: number): void => {
-    const all = buttons();
-    if (all.length === 0) return;
-    all[((index % all.length) + all.length) % all.length]?.focus();
-  };
-
-  const onKeyDown = (e: KeyboardEvent): void => {
-    const all = buttons();
-    const idx = all.indexOf(document.activeElement as HTMLButtonElement);
-    if (idx < 0) return;
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-      e.preventDefault();
-      focusAt(idx + 1);
-    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-      e.preventDefault();
-      focusAt(idx - 1);
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      focusAt(0);
-    } else if (e.key === "End") {
-      e.preventDefault();
-      focusAt(all.length - 1);
-    }
-  };
+  const roving = createRoving({
+    items: buttons,
+    orientation: "both",
+  });
 
   const list = h(
     "div",
@@ -119,7 +101,7 @@ export function Tabs(props: TabsProps): Element {
         ),
       role: "tablist",
       "data-variant": variantValue,
-      onkeydown: onKeyDown,
+      onkeydown: roving.onKeyDown,
     },
     () =>
       getItems().map((item, i) =>

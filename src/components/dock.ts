@@ -1,6 +1,7 @@
 import { h } from "ignajs";
 import type { Child, PropValue } from "ignajs";
 import { mergeClass } from "../core/cn.ts";
+import { createRoving } from "../primitives/roving.ts";
 import { t } from "../lang/index.ts";
 
 export interface DockItem {
@@ -175,14 +176,10 @@ export function Dock(props: DockProps): Element {
     if (touchSlid) setPointerFromEvent(e);
   }
 
-  function moveFocus(current: number, dir: 1 | -1) {
-    const indices = items.map((_, i) => i).filter((i) => !items[i]?.disabled && !disabled);
-    if (indices.length === 0) return;
-    const pos = indices.indexOf(current);
-    const next = pos === -1 ? indices[0] : indices[(pos + dir + indices.length) % indices.length];
-    if (next == null) return;
-    itemEls[next]?.focus();
-  }
+  const roving = createRoving({
+    items: () => itemEls,
+    orientation: vertical ? "vertical" : "horizontal",
+  });
 
   function select(item: DockItem, index: number) {
     if (disabled || item.disabled) return;
@@ -240,13 +237,8 @@ export function Dock(props: DockProps): Element {
             select(item, index);
           },
           onkeydown: (e: KeyboardEvent) => {
-            const prevKey = vertical ? "ArrowUp" : "ArrowLeft";
-            const nextKey = vertical ? "ArrowDown" : "ArrowRight";
-            if (e.key === prevKey) { e.preventDefault(); moveFocus(index, -1); }
-            else if (e.key === nextKey) { e.preventDefault(); moveFocus(index, 1); }
-            else if (e.key === "Home") { e.preventDefault(); const first = items.findIndex((it) => !it.disabled); if (first >= 0) itemEls[first]?.focus(); }
-            else if (e.key === "End") { e.preventDefault(); for (let i = items.length - 1; i >= 0; i--) { if (!items[i]?.disabled) { itemEls[i]?.focus(); break; } } }
-            else if (e.key === "Enter" || e.key === " ") {
+            if (roving.onKeyDown(e)) return;
+            if (e.key === "Enter" || e.key === " ") {
               if (isLink) return;
               e.preventDefault();
               select(item, index);

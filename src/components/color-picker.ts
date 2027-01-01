@@ -1,6 +1,6 @@
 import { h } from "ignajs";
 import type { PropValue } from "ignajs";
-import { cn, mergeClass } from "../core/cn.ts";
+import { cn, mergeClass, sizeMod } from "../core/cn.ts";
 import { DEFAULT_COLOR, normalizeHex } from "../core/color.ts";
 import { readProp } from "../core/props.ts";
 import { useStateValue } from "../core/state.ts";
@@ -53,10 +53,7 @@ export function ColorPicker(props: ColorPickerProps): Element {
         {
           type: "button",
           class: mergeClass(
-            () => {
-              const s = readProp(size);
-              return cn("ig-color-picker-trigger", s === "sm" && "ig-color-picker--sm", s === "lg" && "ig-color-picker--lg");
-            },
+            () => cn("ig-color-picker-trigger", sizeMod("ig-color-picker", readProp(size))),
             cls as any,
           ),
           title: raw,

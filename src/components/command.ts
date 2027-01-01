@@ -3,6 +3,7 @@ import { readProp } from "../core/props.ts";
 import type { Child, PropValue } from "ignajs";
 import { cn, mergeClass } from "../core/cn.ts";
 import { fold } from "../core/text.ts";
+import { firstEnabledIndex, lastEnabledIndex, nextEnabledIndex } from "../core/collection.ts";
 import { uid } from "../primitives/dom.ts";
 import { Dialog } from "./dialog.ts";
 import { Icon } from "./icon.ts";
@@ -130,23 +131,17 @@ export function Command(props: CommandProps): Element {
   const move = (dir: 1 | -1): void => {
     const list = filtered();
     if (list.length === 0) return;
-    let i = active();
-    for (let step = 0; step < list.length; step++) {
-      i = (i + dir + list.length) % list.length;
-      if (!list[i]?.disabled) {
-        active(i);
-        scrollActive();
-        return;
-      }
+    const index = nextEnabledIndex(list, active(), dir);
+    if (index >= 0) {
+      active(index);
+      scrollActive();
     }
   };
 
   const edge = (from: "start" | "end"): void => {
     const list = filtered();
     const index =
-      from === "start"
-        ? list.findIndex((i) => !i.disabled)
-        : list.map((i) => !i.disabled).lastIndexOf(true);
+      from === "start" ? firstEnabledIndex(list) : lastEnabledIndex(list);
     if (index >= 0) {
       active(index);
       scrollActive();

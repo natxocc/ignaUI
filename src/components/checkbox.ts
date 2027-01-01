@@ -2,8 +2,8 @@ import { effect, h } from "ignajs";
 import { readProp } from "../core/props.ts";
 import { onCleanup } from "../primitives/dom.ts";
 import type { PropValue } from "ignajs";
-import { mergeClass, cn } from "../core/cn.ts";
-import { useStateValue } from "../core/state.ts";
+import { mergeClass, cn, sizeMod } from "../core/cn.ts";
+import { createChecked } from "./_checked.ts";
 
 export type CheckboxSize = "sm" | "default" | "lg";
 
@@ -30,19 +30,16 @@ export function Checkbox(props: CheckboxProps = {}): Element {
     class: cls,
     ...rest
   } = props;
-  const state = useStateValue(checked, false, onCheckedChange);
+  const { state, isChecked } = createChecked({ checked, onCheckedChange });
 
   const node = h("input", {
     type: "checkbox",
     ...rest,
     class: mergeClass(
-      () => {
-        const s = readProp(size);
-        return cn("ig-checkbox", s === "sm" && "ig-checkbox--sm", s === "lg" && "ig-checkbox--lg");
-      },
+      () => cn("ig-checkbox", sizeMod("ig-checkbox", readProp(size))),
       cls,
     ),
-    checked: state.read,
+    checked: isChecked,
     onchange: (e: Event) => {
       state.write((e.target as HTMLInputElement).checked);
     },

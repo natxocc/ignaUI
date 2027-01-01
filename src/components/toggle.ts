@@ -1,10 +1,9 @@
 import { h } from "ignajs";
-import { readProp } from "../core/props.ts";
 import type { Child, PropValue } from "ignajs";
 import { mergeClass } from "../core/cn.ts";
 import { cva } from "../core/variants.ts";
-import { useStateValue } from "../core/state.ts";
 import { isChildArg } from "../core/args.ts";
+import { createChecked } from "./_checked.ts";
 
 const toggleStyles = cva("ig-toggle", {
   variants: {
@@ -46,7 +45,7 @@ export function Toggle(props: ToggleProps | Child = {}, ...children: Child[]): E
     ...rest
   } = props as ToggleProps;
   const userClick = (props as any).onclick as ((e: MouseEvent) => void) | undefined;
-  const state = useStateValue(checked, false, onCheckedChange);
+  const { state, handleClick } = createChecked({ checked, onCheckedChange, disabled });
 
   return h(
     "button",
@@ -56,11 +55,7 @@ export function Toggle(props: ToggleProps | Child = {}, ...children: Child[]): E
       class: mergeClass(toggleStyles({ variant, size }), cls),
       disabled,
       "aria-pressed": () => (state.read() ? "true" : "false"),
-      onclick: (e: MouseEvent) => {
-        userClick?.(e);
-        if (Boolean(readProp(disabled))) return;
-        state.write(!state.read());
-      },
+      onclick: (e: MouseEvent) => handleClick(e, userClick),
     },
     children,
   );

@@ -1,8 +1,8 @@
 import { h, signal } from "ignajs";
-import { readProp } from "../core/props.ts";
+import { isDisabledProp, readProp } from "../core/props.ts";
 import { t } from "../lang/index.ts";
 import type { Child, PropValue } from "ignajs";
-import { cn, mergeClass } from "../core/cn.ts";
+import { cn, mergeClass, sizeMod } from "../core/cn.ts";
 import { useStateValue } from "../core/state.ts";
 
 export interface RatingProps {
@@ -37,7 +37,7 @@ export function Rating(props: RatingProps): Element {
   const hover = signal<number | null>(null);
 
   const cur = () => Number(state.read() ?? 0);
-  const isDisabled = (): boolean => Boolean(readProp(disabled));
+  const isDisabled = isDisabledProp(disabled);
   const active = () => hover() ?? cur();
 
   const set = (n: number) => {
@@ -47,10 +47,8 @@ export function Rating(props: RatingProps): Element {
     hover(null);
   };
 
-  const internal = (): string => {
-    const sz = readProp(size);
-    return cn("ig-rating", sz && sz !== "default" && `ig-rating--${sz}`);
-  };
+  const internal = (): string =>
+    cn("ig-rating", sizeMod("ig-rating", readProp(size)));
 
   return h("div", {
     ...rest,

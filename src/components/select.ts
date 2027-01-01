@@ -2,9 +2,10 @@ import { h } from "ignajs";
 import type { Child, PropValue } from "ignajs";
 import { mergeClass } from "../core/cn.ts";
 import { cva } from "../core/variants.ts";
-import { readProp } from "../core/props.ts";
+import { isDisabledProp, readProp } from "../core/props.ts";
 import { uid } from "../primitives/dom.ts";
 import { createPopup } from "./_popup.ts";
+import { createOptionList } from "./_option-list.ts";
 import { createSelection } from "./_selection.ts";
 import { Icon } from "./icon.ts";
 
@@ -91,7 +92,7 @@ export function Select(props: SelectProps): Element {
   let popup!: ReturnType<typeof createPopup>;
 
   const getItems = (): SelectItem[] => readProp(items);
-  const isDisabled = (): boolean => Boolean(readProp(disabled));
+  const isDisabled = isDisabledProp(disabled);
 
   const label = (): string => {
     if (multiple) {
@@ -103,60 +104,32 @@ export function Select(props: SelectProps): Element {
     return getItems().find((i) => i.value === state.read())?.label ?? placeholder ?? "";
   };
 
-  const visibleOptions = (): HTMLElement[] =>
-    Array.from(menu.querySelectorAll<HTMLElement>(".ig-select-option")).filter(
-      (el) => !el.hasAttribute("data-disabled"),
-    );
-
-  const focusIndex = (index: number) => {
-    const opts = visibleOptions();
-    if (opts.length === 0) {
-      menu.focus();
-      return;
-    }
-    const el = opts[((index % opts.length) + opts.length) % opts.length];
-    el?.focus();
-  };
-
-  const menu = h(
-    "ul",
-    {
-      class: "ig-select-menu ig-scroll-area",
-      role: "listbox",
-      id: menuId,
-      tabindex: "-1",
-      "aria-multiselectable": multiple ? "true" : undefined,
+  const list = createOptionList<SelectItem>({
+    id: menuId,
+    items: getItems,
+    valueOf: (item) => item.value,
+    isDisabled: (item) => item.disabled === true,
+    isSelected: (item) => isSelected(item.value),
+    onChoose: (item) => {
+      if (multiple) {
+        toggle(item.value);
+      } else {
+        state.write(item.value);
+        popup.setOpen(false);
+      }
     },
-    () =>
-      getItems().map((item) =>
-        h(
-          "li",
-          {
-            role: "option",
-            class: "ig-select-option",
-            "aria-selected": () => (isSelected(item.value) ? "true" : "false"),
-            "data-value": item.value,
-            "data-disabled": item.disabled ? "" : undefined,
-            tabindex: "-1",
-            onclick: (e: MouseEvent) => {
-              e.stopPropagation();
-              if (item.disabled) return;
-              if (multiple) {
-                toggle(item.value);
-              } else {
-                state.write(item.value);
-                popup.setOpen(false);
-              }
-            },
-          },
-          [
-            item.icon != null ? h("span", { class: "ig-select-option-icon" }, item.icon) : null,
-            h("span", { class: "ig-select-option-label" }, item.label),
-            CHECK_SVG(),
-          ],
-        ),
-      ),
-  ) as HTMLElement;
+    multiple,
+    classes: {
+      menu: "ig-select-menu ig-scroll-area",
+      option: "ig-select-option",
+    },
+    renderContent: (item) => [
+      item.icon != null ? h("span", { class: "ig-select-option-icon" }, item.icon) : null,
+      h("span", { class: "ig-select-option-label" }, item.label),
+      CHECK_SVG(),
+    ],
+  });
+  const menu = list.menu;
 
   popup = createPopup({
     trigger: (api) =>
@@ -195,72 +168,8 @@ export function Select(props: SelectProps): Element {
     },
     wrap: false,
     setup: () => {
-      // Initial focus: selected option, else first enabled.
-      const selectedValues = currentArray();
-      const list = getItems();
-      const selectedAt = list.findIndex((i) => selectedValues.includes(i.value));
-      let initial = 0;
-      if (selectedAt >= 0) {
-        const enabledBefore = list
-          .slice(0, selectedAt)
-          .filter((i) => !i.disabled).length;
-        initial = enabledBefore;
-      }
-      focusIndex(initial);
-
-      let buffer = "";
-      let bufferTimer: ReturnType<typeof setTimeout> | undefined;
-
-      const onKeyDown = (e: KeyboardEvent) => {
-        const opts = visibleOptions();
-        const current = document.activeElement as HTMLElement | null;
-        const idx = current ? opts.indexOf(current) : -1;
-
-        switch (e.key) {
-          case "ArrowDown":
-            e.preventDefault();
-            focusIndex(idx + 1);
-            return;
-          case "ArrowUp":
-            e.preventDefault();
-            focusIndex(idx < 0 ? -1 : idx - 1);
-            return;
-          case "Home":
-            e.preventDefault();
-            focusIndex(0);
-            return;
-          case "End":
-            e.preventDefault();
-            focusIndex(opts.length - 1);
-            return;
-          case "Enter":
-          case " ": {
-            e.preventDefault();
-            const el = idx >= 0 ? opts[idx] : opts[0];
-            el?.click();
-            return;
-          }
-          case "Tab":
-            popup.setOpen(false);
-            return;
-        }
-
-        if (e.key.length === 1) {
-          buffer += e.key.toLowerCase();
-          clearTimeout(bufferTimer);
-          bufferTimer = setTimeout(() => (buffer = ""), 400);
-          const match = opts.find((el) =>
-            (el.textContent ?? "").trim().toLowerCase().startsWith(buffer),
-          );
-          match?.focus();
-        }
-      };
-
-      menu.addEventListener("keydown", onKeyDown);
-      return () => {
-        menu.removeEventListener("keydown", onKeyDown);
-        clearTimeout(bufferTimer);
-      };
+      list.focusInitial(currentArray());
+      return list.bindKeyboard(() => popup.setOpen(false));
     },
   });
 

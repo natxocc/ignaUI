@@ -7,10 +7,13 @@ import { uid } from "../primitives/dom.ts";
 import { Checkbox } from "./checkbox.ts";
 import { Icon } from "./icon.ts";
 import { t } from "../lang/index.ts";
-import { createDnd, isDescendantId } from "../core/dnd.ts";
+import { createDnd } from "../core/dnd.ts";
 import type { DragMove } from "../core/dnd.ts";
+import { flattenTree, isDescendantId } from "../core/tree.ts";
+import { createExpandedSet } from "../core/expanded.ts";
 import { fold } from "../core/text.ts";
 import { highlightText } from "./_highlight.ts";
+import { renderNested, type NestedItemContext } from "./_nested.ts";
 
 export interface TreeItem {
   id: string;
@@ -109,7 +112,10 @@ export function Tree(props: TreeProps): Element {
   } = props;
 
   const checkedState = useStateValue<string[]>(checked, [], onCheckedChange);
-  const expandedState = useStateValue<string[]>(expanded, [], onExpandedChange);
+  const expandedSet = createExpandedSet({
+    value: expanded,
+    onChange: onExpandedChange,
+  });
 
   const getItems = (): TreeItem[] => {
     const v = readProp(items);
@@ -119,11 +125,7 @@ export function Tree(props: TreeProps): Element {
   // id → node index so onSelect can hand back the picked node itself.
   const nodeById = (): Map<string, TreeItem> => {
     const map = new Map<string, TreeItem>();
-    const indexNode = (n: TreeItem): void => {
-      map.set(n.id, n);
-      n.children?.forEach(indexNode);
-    };
-    getItems().forEach(indexNode);
+    for (const { node } of flattenTree(getItems())) map.set(node.id, node);
     return map;
   };
 
@@ -165,12 +167,7 @@ export function Tree(props: TreeProps): Element {
 
   const toggleExpand = (node: TreeItem): void => {
     if (!isBranch(node) || node.disabled) return;
-    const current = expandedState.read();
-    expandedState.write(
-      current.includes(node.id)
-        ? current.filter((id) => id !== node.id)
-        : [...current, node.id],
-    );
+    expandedSet.toggle(node.id);
   };
 
   const searching = (): boolean => query().trim() !== "";
@@ -218,7 +215,7 @@ export function Tree(props: TreeProps): Element {
   };
 
   const isExpanded = (node: TreeItem): boolean =>
-    isBranch(node) && (searching() || expandedState.read().includes(node.id));
+    isBranch(node) && (searching() || expandedSet.isOpen(node.id));
 
   const renderLabel = (label: string): Element | string | (string | Element)[] =>
     highlightText(label, query(), "ig-tree-highlight");
@@ -254,7 +251,7 @@ export function Tree(props: TreeProps): Element {
     }
     if (e.key === "ArrowLeft") {
       e.preventDefault();
-      if (isBranch(node) && !searching() && expandedState.read().includes(node.id)) {
+      if (isBranch(node) && !searching() && expandedSet.isOpen(node.id)) {
         toggleExpand(node);
         return;
       }
@@ -270,7 +267,7 @@ export function Tree(props: TreeProps): Element {
     }
   };
 
-  const renderNode = (node: TreeItem): Element => {
+  const renderNode = (node: TreeItem, nested: NestedItemContext<TreeItem>): Element => {
     const branch = isBranch(node);
     const canDrag = draggable && !node.disabled;
     const dnd = draggable
@@ -299,9 +296,7 @@ export function Tree(props: TreeProps): Element {
         tabindex: "0",
         "data-node-id": node.id,
         "aria-selected": () => (selectedState.read() === node.id ? "true" : "false"),
-        "aria-expanded": branch
-          ? () => (isExpanded(node) ? "true" : "false")
-          : undefined,
+        ...(branch ? nested.expandedAttrs(() => isExpanded(node)) : {}),
         "aria-checked": checkable
           ? branch
             ? () => (isIndeterminate(node) ? "mixed" : isChecked(node) ? "true" : "false")
@@ -369,7 +364,7 @@ export function Tree(props: TreeProps): Element {
       [
         row,
         branch
-          ? h("div", { class: "ig-tree-children", role: "group" }, node.children!.map(renderNode))
+          ? h("div", { class: "ig-tree-children", role: "group" }, nested.renderChildren())
           : null,
       ],
     );
@@ -412,7 +407,12 @@ export function Tree(props: TreeProps): Element {
     h(
       "div",
       { class: "ig-tree-list", role: "tree", id: listId },
-      () => getItems().map(renderNode),
+      () =>
+        renderNested({
+          items: getItems(),
+          childrenOf: (node) => node.children,
+          renderItem: (node, nested) => renderNode(node, nested),
+        }),
     ),
     emptyEl,
   ]);

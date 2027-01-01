@@ -1,5 +1,5 @@
 import { h, onMount, signal } from "ignajs";
-import { readProp } from "../core/props.ts";
+import { isDisabledProp, readProp } from "../core/props.ts";
 import { Icon } from "./icon.ts";
 import { t } from "../lang/index.ts";
 
@@ -96,8 +96,7 @@ export function FileUpload(props: FileUploadProps = {}): Element {
   // Depth counter: dragenter/dragleave fire per child, so only reset when
   // the pointer truly leaves the whole FileUpload zone.
   let dragDepth = 0;
-  const isDisabled = (): boolean =>
-    Boolean(readProp(disabled));
+  const isDisabled = isDisabledProp(disabled);
 
   const revoke = (entry: UploadEntry): void => {
     if (entry.preview) URL.revokeObjectURL(entry.preview);

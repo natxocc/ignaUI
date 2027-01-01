@@ -1,6 +1,7 @@
 import { h } from "ignajs";
 import type { Child, PropValue } from "ignajs";
 import { mergeClass } from "../core/cn.ts";
+import { isModifiedClick } from "../primitives/interaction.ts";
 import { t } from "../lang/index.ts";
 import { Icon } from "./icon.ts";
 
@@ -54,13 +55,7 @@ export function Breadcrumb(props: BreadcrumbProps): Element {
                   class: "ig-breadcrumb-link",
                   href: item.href,
                   onclick: (event: MouseEvent) => {
-                    if (
-                      event.button !== 0 ||
-                      event.metaKey ||
-                      event.ctrlKey ||
-                      event.shiftKey ||
-                      event.altKey
-                    ) return;
+                    if (isModifiedClick(event)) return;
                     onNavigate?.(item, i, event);
                   },
                 },

@@ -1,7 +1,7 @@
 import { h } from "ignajs";
-import { readProp } from "../core/props.ts";
+import { isDisabledProp, readProp } from "../core/props.ts";
 import type { Child, PropValue } from "ignajs";
-import { cn, mergeClass } from "../core/cn.ts";
+import { cn, mergeClass, sizeMod } from "../core/cn.ts";
 import { uid } from "../primitives/dom.ts";
 import { useStateValue } from "../core/state.ts";
 
@@ -50,10 +50,10 @@ export function RadioGroup(props: RadioGroupProps): Element {
     onValueChange ? (v) => v != null && onValueChange(v) : undefined,
   );
   const groupName = name ?? uid("ig-radio");
+  const isGroupDisabled = isDisabledProp(disabled);
 
   const isDisabled = (item: RadioItem): boolean =>
-    item.disabled === true ||
-    (readProp(disabled) === true);
+    item.disabled === true || isGroupDisabled();
 
   return h(
     "div",
@@ -81,10 +81,7 @@ export function RadioGroup(props: RadioGroupProps): Element {
         [
           h("input", {
             type: "radio",
-            class: () => {
-              const s = readProp(size);
-              return cn("ig-radio-input", s === "sm" && "ig-radio-input--sm", s === "lg" && "ig-radio-input--lg");
-            },
+            class: () => cn("ig-radio-input", sizeMod("ig-radio-input", readProp(size))),
             name: groupName,
             value: item.value,
             id: item.id,

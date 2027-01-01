@@ -1,10 +1,12 @@
 import { h, signal } from "ignajs";
 import { readProp } from "../core/props.ts";
 import type { PropValue } from "ignajs";
-import { cn, mergeClass } from "../core/cn.ts";
+import { cn, mergeClass, sizeMod } from "../core/cn.ts";
 import { DEFAULT_COLOR, normalizeHex } from "../core/color.ts";
 import { clamp } from "../core/math.ts";
 import { useStateValue } from "../core/state.ts";
+import { bindPointerDrag } from "../primitives/pointer-drag.ts";
+import { onCleanup } from "../primitives/dom.ts";
 import { t } from "../lang/index.ts";
 import { Icon } from "./icon.ts";
 
@@ -64,10 +66,8 @@ export function Color(props: ColorProps): Element {
   const hexDraft = signal<string | null>(null);
 
   const currentHex = () => normalizeHex(state.read()) ?? "#000000";
-  const sizeMod = (): string => {
-    const s = readProp(size);
-    return s === "sm" ? "ig-color--sm" : s === "lg" ? "ig-color--lg" : "";
-  };
+  const sizeModifier = (): string | undefined =>
+    sizeMod("ig-color", readProp(size));
 
   const swatchGrid = h("div", { class: "ig-color-swatches" },
     presets.map((c) => {
@@ -85,7 +85,7 @@ export function Color(props: ColorProps): Element {
   );
 
   if (mode === "palette") {
-    return h("div", { ...rest, class: mergeClass(() => cn("ig-color ig-color--palette", sizeMod()), cls) }, swatchGrid);
+    return h("div", { ...rest, class: mergeClass(() => cn("ig-color ig-color--palette", sizeModifier()), cls) }, swatchGrid);
   }
 
   const hsv = () => { const {r,g,b}=hexToRgb(currentHex()); return rgbToHsv(r,g,b); };
@@ -105,33 +105,15 @@ export function Color(props: ColorProps): Element {
     } catch {}
   };
 
-  const svRef = { el: null as HTMLElement | null };
-  const hueRef = { el: null as HTMLElement | null };
-
-  const handleSV = (e: PointerEvent) => {
-    const el = svRef.el; if(!el) return;
-    const r = el.getBoundingClientRect();
+  const handleSV = (e: PointerEvent, r: DOMRect) => {
     const s = clamp(((e.clientX - r.left) / r.width) * 100, 0, 100);
     const v = clamp((1 - (e.clientY - r.top) / r.height) * 100, 0, 100);
     setHsv(hsv().h, s, v);
   };
-  const handleHue = (e: PointerEvent) => {
-    const el = hueRef.el; if(!el) return;
-    const r = el.getBoundingClientRect();
+  const handleHue = (e: PointerEvent, r: DOMRect) => {
     const h = clamp(((e.clientX - r.left) / r.width) * 360, 0, 360);
     const cur = hsv();
     setHsv(h, cur.s, cur.v);
-  };
-
-  const bindDrag = (el: HTMLElement, onMove: (e: PointerEvent) => void) => {
-    el.addEventListener("pointerdown", (e: PointerEvent) => {
-      e.preventDefault();
-      onMove(e);
-      const move = (ev: PointerEvent) => onMove(ev);
-      const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
-      window.addEventListener("pointermove", move);
-      window.addEventListener("pointerup", up);
-    });
   };
 
   const sv = h("div", {
@@ -145,16 +127,14 @@ export function Color(props: ColorProps): Element {
       style: () => `left:${hsv().s}%;top:${100 - hsv().v}%;`,
     }),
   ]) as HTMLElement;
-  svRef.el = sv;
-  bindDrag(sv, handleSV);
+  const disposeSV = bindPointerDrag(sv, { onMove: handleSV });
 
   const hue = h("div", { class: "ig-color-hue" }, [
     h("div", { class: "ig-color-hue-thumb", style: () => `left:${(hsv().h / 360) * 100}%;` }),
   ]) as HTMLElement;
-  hueRef.el = hue;
-  bindDrag(hue, handleHue);
+  const disposeHue = bindPointerDrag(hue, { onMove: handleHue });
 
-  return h("div", { ...rest, class: mergeClass(() => cn("ig-color", sizeMod()), cls) }, [
+  const root = h("div", { ...rest, class: mergeClass(() => cn("ig-color", sizeModifier()), cls) }, [
     sv,
     hue,
     h("div", { class: "ig-color-row" }, [
@@ -180,5 +160,7 @@ export function Color(props: ColorProps): Element {
       }, Icon({ name: "pipette", size: 16 })),
     ]),
     swatchGrid,
-  ]);
+  ]) as HTMLElement;
+  onCleanup(root, disposeSV, disposeHue);
+  return root;
 }

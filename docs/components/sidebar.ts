@@ -93,6 +93,34 @@ return div({ class: "flex flex-col gap-2" }, [
   p({ class: "demo-desc" }, () => "collapsed = " + collapsed()),
 ]);`,
     },
+    {
+      id: "dnd",
+      label: "Drag and drop",
+      code: `// import { signal } from "ignajs";
+// import { moveTreeItem, Sidebar } from "ignaui";
+
+const items = signal([
+  { id: "home", label: "Home", icon: "🏠" },
+  {
+    id: "projects",
+    label: "Projects",
+    icon: "📁",
+    defaultOpen: true,
+    children: [
+      { id: "alpha", label: "Alpha", icon: "📄" },
+      { id: "beta", label: "Beta", icon: "📄" },
+    ],
+  },
+  { id: "settings", label: "Settings", icon: "⚙️" },
+]);
+
+return Sidebar({
+  header: "Acme",
+  items,
+  draggable: true,
+  onMove: (move) => items(moveTreeItem(items(), move)),
+});`,
+    },
   ],
   content: {
     type: "Child | Child[]",
@@ -105,6 +133,7 @@ return div({ class: "flex flex-col gap-2" }, [
       type: "SidebarItem[] | (() => SidebarItem[])",
       description: "One entry per navigation item (static array or reactive getter).",
       of: [
+        { name: "id", type: "string", description: "Stable key used for drag-and-drop and preserving group expansion across reordering." },
         { name: "label", type: "Child", description: "Item text." },
         { name: "href", type: "string", description: "Link target; omit to render a button." },
         { name: "icon", type: "Child", description: "Leading icon content." },
@@ -116,9 +145,11 @@ return div({ class: "flex flex-col gap-2" }, [
     },
     { name: "footer", type: "Child | Child[]", description: "Actions at the foot of the sidebar." },
     { name: "collapsed", type: "boolean | (() => boolean)", description: "Controlled collapsed state (reactive getter or value)." },
+    { name: "draggable", type: "boolean", default: "false", description: "Enables native drag and drop for items with a stable id. Items without an id, and disabled items, are excluded." },
   ],
   events: [
     { name: "onCollapsedChange", type: "(collapsed: boolean) => void", description: "Called when the sidebar collapses or expands." },
+    { name: "onMove", type: "(move: { fromId, toId, position }) => void", description: "Called after a valid drop; update items yourself (e.g. moveTreeItem). position is \"before\", \"after\" or \"inside\"; inside only applies to existing groups." },
     { name: "onSelect", type: "(item: SidebarItem, index: number, event: MouseEvent) => void", description: "Called when any enabled item is activated, after its own onSelect." },
   ],
 };

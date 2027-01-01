@@ -20,6 +20,20 @@ export function cn(...values: ClassValue[]): string {
   return out.join(" ");
 }
 
+/**
+ * Builds a size modifier class (`${base}--${size}`), skipping empty and
+ * `default` sizes unless `includeDefault` is set.
+ */
+export function sizeMod(
+  base: string,
+  size: string | null | undefined,
+  includeDefault = false,
+): string | undefined {
+  if (size == null || size === "") return undefined;
+  if (!includeDefault && size === "default") return undefined;
+  return `${base}--${size}`;
+}
+
 /** A class that may be static or a reactive getter (ignaJS PropValue). */
 export type ReactiveClass = string | (() => string);
 

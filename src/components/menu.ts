@@ -1,9 +1,12 @@
-import { h, signal, untrack } from "ignajs";
+import { h, untrack } from "ignajs";
 import { readProp } from "../core/props.ts";
 import { onCleanup } from "../primitives/dom.ts";
 import { Icon } from "./icon.ts";
 import type { Child, PropValue } from "ignajs";
-import { mergeClass, cn } from "../core/cn.ts";
+import { mergeClass, cn, sizeMod } from "../core/cn.ts";
+import { createExpandedSet } from "../core/expanded.ts";
+import { createRoving } from "../primitives/roving.ts";
+import { renderNested, type NestedItemContext } from "./_nested.ts";
 
 export interface MenuItem {
   label?: Child;
@@ -81,7 +84,7 @@ function rowContents(entry: MenuItem, trailing: Child): Child[] {
 function renderEntry(
   entry: MenuEntry,
   ctx: RenderCtx,
-  path: string,
+  node: NestedItemContext<MenuEntry>,
 ): Element {
   if (entry === "-" || entry.separator) {
     return h("div", { class: "ig-menu-separator", role: "separator" });
@@ -95,24 +98,26 @@ function renderEntry(
   };
 
   // Header: items with children only expand/collapse, never select.
-  if (entry.children?.length) {
+  if (node.isBranch) {
+    const isOpen = (): boolean => ctx.isOpen(node.path);
+    const stateAttrs = node.panelAttrs(isOpen);
     return h(
       "div",
       {
         class: "ig-menu-group",
-        "data-state": () => (ctx.isOpen(path) ? "open" : "closed"),
+        "data-state": stateAttrs["data-state"],
       },
       [
         h(
           "div",
           {
             ...common,
+            ...node.expandedAttrs(isOpen),
             role: "menuitem",
             class: "ig-menu-item ig-menu-header",
             "aria-haspopup": "true",
-            "aria-expanded": () => (ctx.isOpen(path) ? "true" : "false"),
             onclick: () => {
-              if (!disabled) ctx.toggle(path);
+              if (!disabled) ctx.toggle(node.path);
             },
           },
           rowContents(entry, CHEVRON()),
@@ -120,16 +125,13 @@ function renderEntry(
         h(
           "div",
           {
+            ...stateAttrs,
             class: "ig-menu-panel",
-            "data-state": () => (ctx.isOpen(path) ? "open" : "closed"),
-            inert: () => !ctx.isOpen(path),
           },
           h(
             "div",
             { class: "ig-menu-panel-inner" },
-            entry.children.map((child, i) =>
-              renderEntry(child, ctx, `${path}.${i}`),
-            ),
+            node.renderChildren(),
           ),
         ),
       ],
@@ -166,20 +168,17 @@ export function Menu(props: MenuProps): Element {
     readProp(items);
   // Seed only: reading items here must not subscribe the caller's effect to
   // signals (e.g. DataTable's context target) that change when the menu opens.
-  const expanded = signal<string[]>(untrack(() => collectExpanded(getItems())));
+  const expanded = createExpandedSet({
+    seed: untrack(() => collectExpanded(getItems())),
+  });
 
   const ctx: RenderCtx = {
     select: (item) => {
       item.onSelect?.();
       onSelect?.(item);
     },
-    toggle: (path) => {
-      const cur = expanded();
-      expanded(
-        cur.includes(path) ? cur.filter((p) => p !== path) : [...cur, path],
-      );
-    },
-    isOpen: (path) => expanded().includes(path),
+    toggle: (path) => expanded.toggle(path),
+    isOpen: (path) => expanded.isOpen(path),
   };
 
   const base = () => {
@@ -187,7 +186,7 @@ export function Menu(props: MenuProps): Element {
     return cn(
       "ig-menu",
       framed ? "ig-menu--panel" : undefined,
-      s === "sm" ? "ig-menu--sm" : s === "lg" ? "ig-menu--lg" : undefined,
+      sizeMod("ig-menu", s),
     );
   };
   const root = h(
@@ -199,7 +198,11 @@ export function Menu(props: MenuProps): Element {
       tabindex: "-1",
     },
     () =>
-      getItems().map((entry, i) => renderEntry(entry, ctx, String(i))),
+      renderNested({
+        items: getItems(),
+        childrenOf: (entry) => (entry === "-" ? undefined : entry.children),
+        renderItem: (entry, node) => renderEntry(entry, ctx, node),
+      }),
   ) as HTMLElement;
 
   const disposeKeys = attachMenuKeyboard(root);
@@ -219,21 +222,19 @@ export function attachMenuKeyboard(menu: HTMLElement): () => void {
       ),
     ).filter((el) => !el.closest('.ig-menu-panel[data-state="closed"]'));
 
+  const roving = createRoving({
+    items,
+    orientation: "vertical",
+  });
+
   const onKeyDown = (e: KeyboardEvent): void => {
+    if (roving.onKeyDown(e)) return;
+
     const list = items();
-    if (list.length === 0) return;
     const idx = list.indexOf(document.activeElement as HTMLElement);
     const current = idx >= 0 ? list[idx] : undefined;
 
     switch (e.key) {
-      case "ArrowDown":
-        e.preventDefault();
-        list[(idx + 1) % list.length]?.focus();
-        break;
-      case "ArrowUp":
-        e.preventDefault();
-        list[idx <= 0 ? list.length - 1 : idx - 1]?.focus();
-        break;
       case "ArrowRight":
         if (current?.getAttribute("aria-expanded") === "false") {
           e.preventDefault();
@@ -245,14 +246,6 @@ export function attachMenuKeyboard(menu: HTMLElement): () => void {
           e.preventDefault();
           current.click();
         }
-        break;
-      case "Home":
-        e.preventDefault();
-        list[0]?.focus();
-        break;
-      case "End":
-        e.preventDefault();
-        list[list.length - 1]?.focus();
         break;
       case "Enter":
       case " ":

@@ -3,7 +3,7 @@ import type { PropValue } from "ignajs";
 import { cn } from "../core/cn.ts";
 import { fold } from "../core/text.ts";
 import { useStateValue } from "../core/state.ts";
-import { readProp } from "../core/props.ts";
+import { isDisabledProp, readProp } from "../core/props.ts";
 import { Input } from "./input.ts";
 import { Button } from "./button.ts";
 import { Icon } from "./icon.ts";
@@ -81,7 +81,7 @@ export function TokenInput(props: TokenInputProps): Element {
   const error = signal("");
 
   const values = (): string[] => state.read() ?? [];
-  const isDisabled = (): boolean => Boolean(readProp(disabled));
+  const isDisabled = isDisabledProp(disabled);
 
   const matches = (): TokenSuggestion[] => {
     const q = fold(query().trim());

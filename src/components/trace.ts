@@ -1,11 +1,11 @@
-import { effect, h } from "ignajs";
+import { h } from "ignajs";
 import { readProp } from "../core/props.ts";
 import type { Child, PropValue } from "ignajs";
 import { mergeClass } from "../core/cn.ts";
-import { useStateValue } from "../core/state.ts";
 import { isChildArg, flattenChildren } from "../core/args.ts";
 import { uid } from "../primitives/dom.ts";
 import { Icon } from "./icon.ts";
+import { createDisclosure } from "./_disclosure.ts";
 
 export type TraceStatus = "running" | "error" | "pending";
 
@@ -148,35 +148,30 @@ export function TraceCollapsible(props: TraceCollapsibleProps | Child = {}, ...c
     class: cls,
     ...rest
   } = props as TraceCollapsibleProps;
-  const state = useStateValue<boolean>(open, defaultOpen, onOpenChange);
-  const base = uid("ig-trace");
+  const disclosure = createDisclosure({
+    open,
+    defaultOpen,
+    onOpenChange,
+    id: uid("ig-trace"),
+  });
+  const { state, triggerAttrs, panelAttrs } = disclosure;
   const detail = flattenChildren(children);
 
   const trigger = h(
     "button",
     {
-      type: "button",
+      ...triggerAttrs,
       class: "ig-trace-collapsible-trigger",
-      id: `${base}-trigger`,
-      "aria-controls": `${base}-content`,
+      onclick: disclosure.toggle,
     },
     [TraceLine({ icon, title, description, status }), CHEVRON()],
   ) as HTMLButtonElement;
 
-  trigger.addEventListener("click", () => state.write(!state.read()));
-  effect(() => {
-    const openNow = state.read();
-    trigger.setAttribute("aria-expanded", openNow ? "true" : "false");
-    trigger.setAttribute("data-state", openNow ? "open" : "closed");
-  });
-
   const content = h(
     "div",
     {
+      ...panelAttrs,
       class: "ig-trace-collapsible-content",
-      id: `${base}-content`,
-      role: "region",
-      "aria-labelledby": `${base}-trigger`,
     },
     h(
       "div",
@@ -184,13 +179,6 @@ export function TraceCollapsible(props: TraceCollapsibleProps | Child = {}, ...c
       h("div", { class: "ig-trace-collapsible-box" }, detail),
     ),
   ) as HTMLElement;
-
-  effect(() => {
-    const openNow = state.read();
-    content.setAttribute("data-state", openNow ? "open" : "closed");
-    if (openNow) content.removeAttribute("inert");
-    else content.setAttribute("inert", "");
-  });
 
   return h(
     "div",

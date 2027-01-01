@@ -2,8 +2,9 @@ import { h } from "ignajs";
 import type { Child, PropValue } from "ignajs";
 import { mergeClass } from "../core/cn.ts";
 import { cva } from "../core/variants.ts";
-import { useStateValue } from "../core/state.ts";
+import { createExpandedSet } from "../core/expanded.ts";
 import { Icon } from "./icon.ts";
+import { createDisclosure } from "./_disclosure.ts";
 
 const accordionStyles = cva("ig-accordion", {
   variants: {
@@ -60,55 +61,38 @@ export function Accordion(props: AccordionProps): Element {
     class: cls,
     ...rest
   } = props;
-  const emit = onValueChange as
-    | ((value: string | string[] | null) => void)
-    | undefined;
-
-  let isOpen: (v: string) => boolean;
-  let toggle: (v: string) => void;
-
-  if (multiple) {
-    const state = useStateValue<string[]>(
-      value as PropValue<string[]>,
-      [],
-      (v) => emit?.(v),
-    );
-    isOpen = (v) => state.read().includes(v);
-    toggle = (v) => {
-      const cur = state.read();
-      state.write(cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]);
-    };
-  } else {
-    const state = useStateValue<string | null>(
-      value as PropValue<string | null>,
-      null,
-      (v) => emit?.(v),
-    );
-    isOpen = (v) => state.read() === v;
-    toggle = (v) => {
-      if (state.read() === v) {
-        if (collapsible) state.write(null);
-      } else {
-        state.write(v);
-      }
-    };
-  }
+  const expanded = multiple
+    ? createExpandedSet({
+        multiple: true,
+        value: value as PropValue<string[]> | undefined,
+        onChange: onValueChange as ((keys: string[]) => void) | undefined,
+      })
+    : createExpandedSet({
+        multiple: false,
+        collapsible,
+        value: value as PropValue<string | null> | undefined,
+        onChange: onValueChange as ((key: string | null) => void) | undefined,
+      });
+  const { isOpen, toggle, setOpen } = expanded;
 
   return h(
     "div",
     { ...rest, class: mergeClass(accordionStyles({ size }), cls) },
     items.map((item, i) => {
       const id = `ig-accordion-${i}`;
+      const disclosure = createDisclosure({
+        id,
+        contentId: `${id}-panel`,
+        open: () => isOpen(item.value),
+        onOpenChange: (next) => setOpen(item.value, next),
+      });
       return h("div", { class: "ig-accordion-item", "data-state": () => (isOpen(item.value) ? "open" : "closed") }, [
         h(
           "button",
           {
-            type: "button",
+            ...disclosure.triggerAttrs,
             class: "ig-accordion-trigger",
-            id: `${id}-trigger`,
             disabled: item.disabled,
-            "aria-expanded": () => (isOpen(item.value) ? "true" : "false"),
-            "aria-controls": `${id}-panel`,
             onclick: () => {
               if (!item.disabled) toggle(item.value);
             },
@@ -118,12 +102,8 @@ export function Accordion(props: AccordionProps): Element {
         h(
           "div",
           {
+            ...disclosure.panelAttrs,
             class: "ig-accordion-panel",
-            id: `${id}-panel`,
-            role: "region",
-            "aria-labelledby": `${id}-trigger`,
-            "data-state": () => (isOpen(item.value) ? "open" : "closed"),
-            inert: () => !isOpen(item.value),
           },
           h(
             "div",

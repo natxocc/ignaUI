@@ -1,8 +1,11 @@
 import { h, signal } from "ignajs";
-import { readProp } from "../core/props.ts";
+import { isDisabledProp } from "../core/props.ts";
 import type { PropValue } from "ignajs";
 import { mergeClass } from "../core/cn.ts";
 import { clamp } from "../core/math.ts";
+import { clampStep, stepBy, valueRatio } from "../core/numeric.ts";
+import { bindPointerDrag } from "../primitives/pointer-drag.ts";
+import { onCleanup } from "../primitives/dom.ts";
 import { t } from "../lang/index.ts";
 import { useStateValue } from "../core/state.ts";
 
@@ -35,36 +38,22 @@ export function Knob(props: KnobProps): Element {
   } = props;
 
   const state = useStateValue<number>(value, min, onValueChange);
+  const isDisabled = isDisabledProp(disabled);
   const dragging = signal(false);
 
   const cur = () => clamp(Number(state.read() ?? min), min, max);
-  const pct = () => (max === min ? 0 : (cur() - min) / (max - min));
+  const pct = () => valueRatio(cur(), min, max);
 
-  const setFromPointer = (e: PointerEvent, el: HTMLElement) => {
-    const r = el.getBoundingClientRect();
-    const cx = r.left + r.width / 2;
-    const cy = r.top + r.height / 2;
+  const setFromPointer = (e: PointerEvent, rect: DOMRect) => {
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
     const a = Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI; // -180..180, 0 right
     // map angle where -135 is min, +135 is max
     let deg = a + 90; // make top = 0
     if (deg > 180) deg -= 360;
     deg = clamp(deg, -135, 135);
     const p = (deg + 135) / 270;
-    let next = min + p * (max - min);
-    next = Math.round(next / step) * step;
-    state.write(clamp(next, min, max));
-  };
-
-  const onPointerDown = (e: PointerEvent) => {
-    if (readProp(disabled)) return;
-    const el = e.currentTarget as HTMLElement;
-    e.preventDefault();
-    dragging(true);
-    setFromPointer(e, el);
-    const move = (ev: PointerEvent) => setFromPointer(ev, el);
-    const up = () => { dragging(false); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    state.write(clampStep(min + p * (max - min), min, max, step));
   };
 
   const radius = 28;
@@ -72,37 +61,48 @@ export function Knob(props: KnobProps): Element {
   const arc = circ * 0.75; // 270 degrees
   const dashOffset = () => arc * (1 - pct());
 
-  return h("div", { ...rest, class: mergeClass("ig-knob", cls) }, [
-    h("div", {
-      class: () => "ig-knob-control" + (dragging() ? " is-dragging" : ""),
-      style: `width:${size}px;height:${size}px;`,
-      role: "slider",
-      tabindex: () => (readProp(disabled)) ? "-1" : "0",
-      "aria-label": () => label ?? t("ig.knob")(),
-      "aria-valuemin": String(min),
-      "aria-valuemax": String(max),
-      "aria-valuenow": () => String(cur()),
-      "aria-disabled": () => (readProp(disabled)) ? "true" : undefined,
-      onpointerdown: onPointerDown,
-      onkeydown: (e: KeyboardEvent) => {
-        if (readProp(disabled)) return;
-        let next = cur();
-        if (e.key === "ArrowRight" || e.key === "ArrowUp") next += step;
-        else if (e.key === "ArrowLeft" || e.key === "ArrowDown") next -= step;
-        else if (e.key === "Home") next = min;
-        else if (e.key === "End") next = max;
-        else return;
-        e.preventDefault();
-        state.write(clamp(next, min, max));
-      },
-    }, [
-      h("svg", { viewBox: "0 0 64 64", width: String(size), height: String(size), class: "ig-knob-svg", "aria-hidden": "true" }, [
-        h("circle", { cx: "32", cy: "32", r: String(radius), class: "ig-knob-track", "stroke-dasharray": `${arc} ${circ}` }),
-        h("circle", { cx: "32", cy: "32", r: String(radius), class: "ig-knob-fill", "stroke-dasharray": `${arc} ${circ}`, "stroke-dashoffset": dashOffset }),
-        h("circle", { cx: "32", cy: "32", r: "20", class: "ig-knob-face" }),
-      ]),
-      h("span", { class: "ig-knob-value" }, () => String(cur())),
+  const control = h("div", {
+    class: () => "ig-knob-control" + (dragging() ? " is-dragging" : ""),
+    style: `width:${size}px;height:${size}px;`,
+    role: "slider",
+    tabindex: () => (isDisabled()) ? "-1" : "0",
+    "aria-label": () => label ?? t("ig.knob")(),
+    "aria-valuemin": String(min),
+    "aria-valuemax": String(max),
+    "aria-valuenow": () => String(cur()),
+    "aria-disabled": () => (isDisabled()) ? "true" : undefined,
+    onkeydown: (e: KeyboardEvent) => {
+      if (isDisabled()) return;
+      let next = cur();
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") next = stepBy(next, 1, min, max, step);
+      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") next = stepBy(next, -1, min, max, step);
+      else if (e.key === "Home") next = min;
+      else if (e.key === "End") next = max;
+      else return;
+      e.preventDefault();
+      state.write(next);
+    },
+  }, [
+    h("svg", { viewBox: "0 0 64 64", width: String(size), height: String(size), class: "ig-knob-svg", "aria-hidden": "true" }, [
+      h("circle", { cx: "32", cy: "32", r: String(radius), class: "ig-knob-track", "stroke-dasharray": `${arc} ${circ}` }),
+      h("circle", { cx: "32", cy: "32", r: String(radius), class: "ig-knob-fill", "stroke-dasharray": `${arc} ${circ}`, "stroke-dashoffset": dashOffset }),
+      h("circle", { cx: "32", cy: "32", r: "20", class: "ig-knob-face" }),
     ]),
+    h("span", { class: "ig-knob-value" }, () => String(cur())),
+  ]) as HTMLElement;
+
+  const disposeDrag = bindPointerDrag(control, {
+    canStart: () => !isDisabled(),
+    onStart: () => dragging(true),
+    onMove: (e, rect) => setFromPointer(e, rect),
+    onEnd: () => dragging(false),
+  });
+
+  const root = h("div", { ...rest, class: mergeClass("ig-knob", cls) }, [
+    control,
     label ? h("span", { class: "ig-knob-label" }, label) : null,
-  ]);
+  ]) as HTMLElement;
+
+  onCleanup(root, disposeDrag);
+  return root;
 }

@@ -1,7 +1,7 @@
 import { h } from "ignajs";
 import { readProp } from "../core/props.ts";
 import type { PropValue } from "ignajs";
-import { cn, mergeClass } from "../core/cn.ts";
+import { cn, mergeClass, sizeMod } from "../core/cn.ts";
 import { t } from "../lang/index.ts";
 
 export type SpinnerSize = "sm" | "default" | "lg";
@@ -30,11 +30,10 @@ export function Spinner(props: SpinnerProps = {}): Element {
     readProp(variant, "default");
 
   const internal = (): string => {
-    const value = readProp(size);
     return cn(
       "ig-spinner",
       kind() === "typing" && "ig-spinner--typing",
-      value && value !== "default" && `ig-spinner--${value}`,
+      sizeMod("ig-spinner", readProp(size)),
     );
   };
 

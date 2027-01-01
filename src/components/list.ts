@@ -4,6 +4,9 @@ import type { Child, PropValue } from "ignajs";
 import { cn, mergeClass } from "../core/cn.ts";
 import { useStateValue } from "../core/state.ts";
 import { createDnd } from "../core/dnd.ts";
+import { firstEnabledIndex, flattenSections, keyOf } from "../core/collection.ts";
+import { isNestedInteractive } from "../primitives/interaction.ts";
+import { createRoving, type RovingControls } from "../primitives/roving.ts";
 import { isChildArg } from "../core/args.ts";
 import { Avatar } from "./avatar.ts";
 import type { AvatarProps } from "./avatar.ts";
@@ -59,8 +62,6 @@ export interface ListProps {
   [key: string]: unknown;
 }
 
-const keyOf = (item: ListItem, index: number): string => item.id ?? String(index);
-
 /** Map a List row to Item props; `List` owns selection/interaction overrides. */
 const toItemProps = (item: ListItem, overrides: Partial<ItemProps> = {}): ItemProps => {
   const { id: _id, avatar, time, onclick: _onclick, ...rest } = item;
@@ -70,12 +71,6 @@ const toItemProps = (item: ListItem, overrides: Partial<ItemProps> = {}): ItemPr
     meta: time,
     ...overrides,
   };
-};
-
-const isNestedInteractive = (target: EventTarget | null, row: Element): boolean => {
-  if (!(target instanceof Element)) return false;
-  const hit = target.closest("button, a, input, select, textarea, [role='button']");
-  return hit != null && hit !== row && row.contains(hit);
 };
 
 /**
@@ -114,11 +109,8 @@ export function List(props: ListProps = {}): Element {
     return Array.isArray(value) ? value : [];
   };
 
-  const flatItems = (): ListItem[] => {
-    const sec = getSections();
-    if (!sec) return getItems();
-    return sec.flatMap((s) => s.items ?? []);
-  };
+  const flatItems = (): ListItem[] =>
+    flattenSections(getItems(), getSections());
 
   const selectable = selected !== undefined || onSelect !== undefined;
   const checkboxMode = selectedIds !== undefined || onSelectionChange !== undefined;
@@ -153,41 +145,21 @@ export function List(props: ListProps = {}): Element {
     if (!selectable) return item.onclick ? 0 : undefined;
     const current = selectedState.read();
     if (current != null) return current === key ? 0 : -1;
-    const flat = flatItems();
-    const first = flat.findIndex((entry) => !entry.disabled);
+    const first = firstEnabledIndex(flatItems());
     return first === index ? 0 : -1;
   };
 
-  const rowKeyDown = (e: KeyboardEvent, item: ListItem, _index: number, key: string): void => {
+  const rowKeyDown = (
+    e: KeyboardEvent,
+    item: ListItem,
+    key: string,
+    roving: RovingControls | null,
+  ): void => {
     if (item.disabled) return;
     const row = e.currentTarget as HTMLElement;
     if (isNestedInteractive(e.target, row)) return;
 
-    if (selectable && (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End")) {
-      e.preventDefault();
-      const root = row.closest(".ig-list");
-      const rows = root
-        ? Array.from(root.querySelectorAll<HTMLElement>(".ig-list-item")).filter(
-            (el) => el.getAttribute("aria-disabled") !== "true",
-          )
-        : [];
-      const at = rows.indexOf(row);
-      if (at < 0 || rows.length === 0) return;
-      let next = at;
-      if (e.key === "ArrowDown") next = (at + 1) % rows.length;
-      else if (e.key === "ArrowUp") next = (at - 1 + rows.length) % rows.length;
-      else if (e.key === "Home") next = 0;
-      else next = rows.length - 1;
-      const targetRow = rows[next]!;
-      targetRow.focus();
-      const targetIndex = Number(targetRow.dataset.index);
-      const targetItem = flatItems()[targetIndex];
-      if (targetItem && !targetItem.disabled) {
-        const target = targetRow.dataset.key ?? keyOf(targetItem, targetIndex);
-        select(targetItem, target);
-      }
-      return;
-    }
+    if (roving?.onKeyDown(e)) return;
 
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -222,6 +194,26 @@ export function List(props: ListProps = {}): Element {
       typeof item.onclick === "function" ||
       typeof onDoubleClick === "function";
     const canDrag = draggable && !item.disabled;
+    let rowEl!: HTMLElement;
+    const roving = selectable
+      ? createRoving({
+          items: () => {
+            const root = rowEl?.closest(".ig-list");
+            return root
+              ? Array.from(root.querySelectorAll<HTMLElement>(".ig-list-item"))
+              : [];
+          },
+          orientation: "vertical",
+          onFocus: (targetRow) => {
+            const targetIndex = Number(targetRow.dataset.index);
+            const targetItem = flatItems()[targetIndex];
+            if (targetItem && !targetItem.disabled) {
+              const target = targetRow.dataset.key ?? keyOf(targetItem, targetIndex);
+              select(targetItem, target);
+            }
+          },
+        })
+      : null;
 
     const dnd = draggable
       ? createDnd({
@@ -242,7 +234,7 @@ export function List(props: ListProps = {}): Element {
         })
       : undefined;
 
-    return Item(
+    rowEl = Item(
       toItemProps(item, {
         leading: leadingWithCheckbox(item, key),
         interactive,
@@ -269,10 +261,13 @@ export function List(props: ListProps = {}): Element {
               onDoubleClick(key, item, e);
             }
           : undefined,
-        onkeydown: interactive ? (e: KeyboardEvent) => rowKeyDown(e, item, index, key) : undefined,
+        onkeydown: interactive
+          ? (e: KeyboardEvent) => rowKeyDown(e, item, key, roving)
+          : undefined,
         ...(dnd ?? {}),
       }),
-    );
+    ) as HTMLElement;
+    return rowEl;
   };
 
   const renderFlat = (): Element[] => getItems().map((item, index) => rowNode(item, index));

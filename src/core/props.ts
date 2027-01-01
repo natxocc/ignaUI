@@ -9,3 +9,8 @@ export function readProp<T>(value: PropValue<T> | undefined, fallback?: T): T {
 export function propGetter<T>(value: PropValue<T> | undefined, fallback: T): () => T {
   return () => readProp(value, fallback);
 }
+
+/** Reactive disabled guard shared by interactive controls. */
+export function isDisabledProp(value: PropValue<boolean> | undefined): () => boolean {
+  return () => Boolean(readProp(value));
+}

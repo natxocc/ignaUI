@@ -1,7 +1,7 @@
 import { h } from "ignajs";
 import { readProp } from "../core/props.ts";
 import type { Child, PropValue } from "ignajs";
-import { cn, mergeClass } from "../core/cn.ts";
+import { cn, mergeClass, sizeMod } from "../core/cn.ts";
 import { isChildArg, flattenChildren } from "../core/args.ts";
 
 export type AvatarPresence = "online" | "busy" | "away" | "offline" | (string & {});
@@ -31,10 +31,8 @@ export function Avatar(props: AvatarProps = {}): Element {
   const { src, alt = "", text, size, presence, class: cls, ...rest } =
     props;
 
-  const internal = (): string => {
-    const value = readProp(size);
-    return cn("ig-avatar", value && value !== "default" && `ig-avatar--${value}`);
-  };
+  const internal = (): string =>
+    cn("ig-avatar", sizeMod("ig-avatar", readProp(size)));
 
   const fallbackEl = h(
     "span",

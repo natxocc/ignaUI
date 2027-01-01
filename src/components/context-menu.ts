@@ -1,8 +1,8 @@
 import type { PropValue } from "ignajs";
 import { onCleanup } from "../primitives/dom.ts";
 import { listen } from "../primitives/floating.ts";
-import { createPopup } from "./_popup.ts";
-import { Menu, type MenuEntry, type MenuSize } from "./menu.ts";
+import { createMenuPopup } from "./_menu-popup.ts";
+import type { MenuEntry, MenuSize } from "./menu.ts";
 
 export interface ContextMenuProps {
   /** Element that opens the menu on right click. */
@@ -21,20 +21,13 @@ export function ContextMenu(props: ContextMenuProps): Element {
   const { trigger, items, size, class: cls } = props;
   const point = { x: 0, y: 0 };
 
-  let popup!: ReturnType<typeof createPopup>;
-  const menu = Menu({
+  const popup = createMenuPopup({
+    trigger,
     items,
     class: cls,
-    framed: true,
     size,
-    onSelect: () => popup.setOpen(false),
-  }) as HTMLElement;
-
-  popup = createPopup({
-    trigger,
-    content: menu,
     point: () => point,
-    focusOnOpen: true,
+    toggleOnClick: false,
   });
 
   const hasItems = (): boolean => {

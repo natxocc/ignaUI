@@ -1,7 +1,7 @@
 import type { PropValue } from "ignajs";
 import type { Align, Side } from "../primitives/popper.ts";
-import { createPopup } from "./_popup.ts";
-import { Menu, type MenuEntry, type MenuSize } from "./menu.ts";
+import { createMenuPopup } from "./_menu-popup.ts";
+import type { MenuEntry, MenuSize } from "./menu.ts";
 
 export interface DropdownMenuProps {
   trigger: Element;
@@ -38,23 +38,14 @@ export function DropdownMenu(props: DropdownMenuProps): Element {
     class: cls,
   } = props;
 
-  let popup!: ReturnType<typeof createPopup>;
-  const menu = Menu({
-    items,
-    class: cls,
-    framed: true,
-    size,
-    onSelect: () => popup.setOpen(false),
-  }) as HTMLElement;
-
-  popup = createPopup({
+  const popup = createMenuPopup({
     trigger,
-    content: menu,
+    items,
     side,
     align,
     sideOffset,
-    focusOnOpen: true,
-    toggleOnClick: true,
+    size,
+    class: cls,
     onKeyDown: (e, api) => {
       if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
         if (trigger instanceof HTMLButtonElement) return;

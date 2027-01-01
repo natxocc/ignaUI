@@ -2,9 +2,9 @@ import { h } from "ignajs";
 import type { Child, PropValue } from "ignajs";
 import { mergeClass } from "../core/cn.ts";
 import { flattenChildren } from "../core/args.ts";
-import { useStateValue } from "../core/state.ts";
 import { Icon } from "./icon.ts";
 import { uid } from "../primitives/dom.ts";
+import { createDisclosure } from "./_disclosure.ts";
 
 export interface CollapsibleProps {
   open?: PropValue<boolean>;
@@ -17,8 +17,12 @@ export interface CollapsibleProps {
 /** Collapsible — disclosure region built from a trigger and a panel. */
 export function Collapsible(props: CollapsibleProps, ...kids: Child[]): Element {
   const { open, onOpenChange, trigger, class: cls, ...rest } = props;
-  const state = useStateValue<boolean>(open, false, onOpenChange);
-  const id = uid("ig-collapsible");
+  const disclosure = createDisclosure({
+    open,
+    onOpenChange,
+    id: uid("ig-collapsible"),
+  });
+  const { state, triggerAttrs, panelAttrs } = disclosure;
 
   return h(
     "div",
@@ -32,12 +36,9 @@ export function Collapsible(props: CollapsibleProps, ...kids: Child[]): Element 
         h(
           "button",
           {
-            type: "button",
+            ...triggerAttrs,
             class: "ig-collapsible-trigger",
-            id: `${id}-trigger`,
-            "aria-expanded": () => (state.read() ? "true" : "false"),
-            "aria-controls": `${id}-content`,
-            onclick: () => state.write(!state.read()),
+            onclick: disclosure.toggle,
           },
           [
             h("span", {}, trigger),
@@ -48,11 +49,8 @@ export function Collapsible(props: CollapsibleProps, ...kids: Child[]): Element 
       h(
         "div",
         {
+          ...panelAttrs,
           class: "ig-collapsible-content",
-          id: `${id}-content`,
-          role: "region",
-          "aria-labelledby": `${id}-trigger`,
-          inert: () => !state.read(),
         },
         h("div", { class: "ig-collapsible-inner" }, flattenChildren(kids)),
       ),

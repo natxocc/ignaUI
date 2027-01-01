@@ -3,9 +3,9 @@ import type { Child, PropValue } from "ignajs";
 import { mergeClass } from "../core/cn.ts";
 import { readProp } from "../core/props.ts";
 import type { Align, Side } from "../primitives/popper.ts";
-import { createPopup } from "./_popup.ts";
+import { createMenuPopup } from "./_menu-popup.ts";
 import { buttonStyles, type ButtonSize, type ButtonVariant } from "./button.ts";
-import { Menu, type MenuEntry } from "./menu.ts";
+import type { MenuEntry } from "./menu.ts";
 import { Icon } from "./icon.ts";
 import { t } from "../lang/index.ts";
 
@@ -55,7 +55,7 @@ export function SplitButton(props: SplitButtonProps): Element {
   }, label) as HTMLButtonElement;
 
   let root!: Element;
-  const popup = createPopup({
+  const popup = createMenuPopup({
     trigger: (api) =>
       h("button", {
         type: "button",
@@ -65,18 +65,13 @@ export function SplitButton(props: SplitButtonProps): Element {
         "aria-expanded": () => (api.open() ? "true" : "false"),
         "aria-label": t("ig.moreOptions"),
       }, CARET()) as HTMLButtonElement,
-    content: (api) =>
-      Menu({
-        items,
-        framed: true,
-        class: "ig-split-btn-menu",
-        // The dropdown follows the button size (icon buttons use the default).
-        size: () => {
-          const s = readProp(size);
-          return s === "sm" || s === "lg" ? s : "default";
-        },
-        onSelect: () => api.setOpen(false),
-      }) as HTMLElement,
+    items,
+    class: "ig-split-btn-menu",
+    // The dropdown follows the button size (icon buttons use the default).
+    size: () => {
+      const s = readProp(size);
+      return s === "sm" || s === "lg" ? s : "default";
+    },
     // Measure against the whole group so the menu is as wide as the split button.
     anchor: () => root as HTMLElement,
     matchWidth: !autosize,
@@ -84,8 +79,6 @@ export function SplitButton(props: SplitButtonProps): Element {
     side,
     align,
     sideOffset,
-    focusOnOpen: true,
-    toggleOnClick: true,
     onKeyDown: (ke, api) => {
       if (ke.key === "ArrowDown" || ke.key === "Enter" || ke.key === " ") {
         ke.preventDefault();

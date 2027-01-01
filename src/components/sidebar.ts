@@ -4,10 +4,16 @@ import type { Child, PropValue } from "ignajs";
 import { cn, mergeClass } from "../core/cn.ts";
 import { readProp } from "../core/props.ts";
 import { flattenChildren } from "../core/args.ts";
+import { createDnd, type DragMove } from "../core/dnd.ts";
+import { createExpandedSet } from "../core/expanded.ts";
 import { useStateValue } from "../core/state.ts";
 import { onCleanup } from "../primitives/dom.ts";
+import { isModifiedClick } from "../primitives/interaction.ts";
+import { renderNested, type NestedItemContext } from "./_nested.ts";
 
 export interface SidebarItem {
+  /** Stable key used for DnD and expansion state across reordering. */
+  id?: string;
   label: Child;
   href?: string;
   icon?: Child;
@@ -33,11 +39,35 @@ export interface SidebarProps {
   autoCollapse?: boolean;
   /** Breakpoint used by `autoCollapse` (px). Default 768. */
   collapseBelow?: number;
+  /** Enables native drag and drop for items with a stable `id`. Default false. */
+  draggable?: boolean;
+  /** Called after a valid drop; update `items` yourself (e.g. with `moveTreeItem`). */
+  onMove?: (move: DragMove) => void;
   /** Called when any enabled item is activated. */
   onSelect?: (item: SidebarItem, index: number, event: MouseEvent) => void;
   class?: PropValue<string>;
   [key: string]: unknown;
 }
+
+const sidebarContainsId = (items: SidebarItem[], id: string): boolean =>
+  items.some((item) => item.id === id || sidebarContainsId(item.children ?? [], id));
+
+const sidebarDescendant = (
+  items: SidebarItem[],
+  parentId: string,
+  targetId: string,
+): boolean => {
+  const find = (nodes: SidebarItem[]): SidebarItem | null => {
+    for (const node of nodes) {
+      if (node.id === parentId) return node;
+      const found = find(node.children ?? []);
+      if (found) return found;
+    }
+    return null;
+  };
+  const parent = find(items);
+  return parent ? sidebarContainsId(parent.children ?? [], targetId) : false;
+};
 
 const CARET = (): Element =>
   h(
@@ -67,42 +97,62 @@ export function Sidebar(props: SidebarProps, ...kids: Child[]): Element {
     onCollapsedChange,
     autoCollapse = false,
     collapseBelow = 768,
+    draggable = false,
+    onMove,
     onSelect,
     class: cls,
     ...rest
   } = props;
 
   const state = useStateValue<boolean>(collapsed, false, onCollapsedChange);
-  const expandedGroups = signal<Record<string, boolean>>({});
+  const expandedGroups = createExpandedSet();
+  const dragId = signal<string | null>(null);
+
+  const getItems = (): SidebarItem[] => readProp(items, []);
 
   const hasActiveDescendant = (item: SidebarItem): boolean => {
     if (readProp(item.active, false)) return true;
     return (item.children ?? []).some((child) => hasActiveDescendant(child));
   };
 
-  const groupOpen = (key: string, item: SidebarItem): boolean => {
-    const explicit = expandedGroups()[key];
-    if (explicit !== undefined) return explicit;
+  const defaultGroupOpen = (item: SidebarItem): boolean => {
     if (item.defaultOpen !== undefined) return item.defaultOpen;
     return (item.children ?? []).some((child) => hasActiveDescendant(child));
   };
 
-  const setGroupOpen = (key: string, value: boolean): void => {
-    expandedGroups({ ...expandedGroups(), [key]: value });
-  };
+  const groupOpen = (key: string, item: SidebarItem): boolean =>
+    expandedGroups.isOpen(key, defaultGroupOpen(item));
 
   const itemActive = (item: SidebarItem): boolean => {
     if (readProp(item.active, false)) return true;
     return (item.children ?? []).some((child) => itemActive(child));
   };
 
-  const renderItem = (item: SidebarItem, index: number, path: string, depth: number): Element => {
-    const children = item.children ?? [];
-    const isGroup = children.length > 0;
+  const renderItem = (item: SidebarItem, node: NestedItemContext<SidebarItem>): Element => {
+    const { path, index, depth } = node;
+    const key = item.id ?? path;
+    const isGroup = node.isBranch;
     const active = (): boolean => itemActive(item);
     const disabled = (): boolean => Boolean(readProp(item.disabled, false));
-    const open = (): boolean => isGroup && groupOpen(path, item);
+    const open = (): boolean => isGroup && groupOpen(key, item);
     const tag = isGroup ? "button" : item.href ? "a" : "button";
+    const itemId = item.id;
+    const dnd =
+      draggable && itemId != null && !disabled()
+        ? createDnd({
+            id: itemId,
+            acceptInside: isGroup,
+            canAccept: (fromId, toId) =>
+              !sidebarDescendant(getItems(), fromId, toId),
+            onDragChange: (dragging) => dragId(dragging ? itemId : null),
+            onDrop: (move) => {
+              onMove?.(move);
+              if (move.position === "inside") {
+                expandedGroups.setOpen(move.toId, true);
+              }
+            },
+          })
+        : undefined;
 
     const activate = (event: MouseEvent): void => {
       if (disabled()) {
@@ -113,13 +163,14 @@ export function Sidebar(props: SidebarProps, ...kids: Child[]): Element {
         event.preventDefault();
         if (state.read()) {
           state.write(false);
-          setGroupOpen(path, true);
+          expandedGroups.setOpen(key, true);
         } else {
-          setGroupOpen(path, !open());
+          expandedGroups.toggle(key, defaultGroupOpen(item));
         }
         item.onSelect?.(event);
         return;
       }
+      if (item.href && isModifiedClick(event)) return;
       item.onSelect?.(event);
       onSelect?.(item, index, event);
     };
@@ -133,15 +184,18 @@ export function Sidebar(props: SidebarProps, ...kids: Child[]): Element {
             ? { "aria-disabled": "true", tabindex: "-1" }
             : { disabled: true }
           : {}),
-        class: cn(
+        ...(dnd ?? {}),
+        "data-sidebar-id": item.id,
+        class: () => cn(
           "ig-sidebar-item",
           active() && "is-active",
           disabled() && "is-disabled",
           isGroup && "ig-sidebar-group-item",
           depth > 0 && "ig-sidebar-subitem",
+          dragId() === itemId && "is-dragging",
         ),
         "aria-current": !isGroup && active() ? "page" : undefined,
-        "aria-expanded": isGroup ? String(open()) : undefined,
+        ...(isGroup ? node.expandedAttrs(open) : {}),
         onclick: activate,
         title: () => (state.read() ? labelText(item.label) : undefined),
       },
@@ -158,7 +212,7 @@ export function Sidebar(props: SidebarProps, ...kids: Child[]): Element {
     return h(
       "li",
       {
-        class: cn("ig-sidebar-entry", isGroup && "ig-sidebar-entry--group", open() && "is-open"),
+        class: () => cn("ig-sidebar-entry", isGroup && "ig-sidebar-entry--group", open() && "is-open"),
       },
       [
         button,
@@ -170,11 +224,7 @@ export function Sidebar(props: SidebarProps, ...kids: Child[]): Element {
                 hidden: () => !open() || state.read(),
               },
               () =>
-                state.read() || !open()
-                  ? []
-                  : children.map((child, childIndex) =>
-                      renderItem(child, childIndex, `${path}.${childIndex}`, depth + 1),
-                    ),
+                state.read() || !open() ? [] : node.renderChildren(),
             )
           : null,
       ],
@@ -210,7 +260,11 @@ export function Sidebar(props: SidebarProps, ...kids: Child[]): Element {
             "nav",
             { class: "ig-sidebar-nav" },
             h("ul", { class: "ig-sidebar-list" }, () =>
-              readProp(items, []).map((item, index) => renderItem(item, index, String(index), 0)),
+              renderNested({
+                items: getItems(),
+                childrenOf: (item) => item.children,
+                renderItem: (item, node) => renderItem(item, node),
+              }),
             ),
           ),
           footer ? h("div", { class: "ig-sidebar-footer" }, footer) : null,

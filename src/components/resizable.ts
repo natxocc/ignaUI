@@ -1,6 +1,10 @@
 import { h, signal } from "ignajs";
 import type { Child, PropValue } from "ignajs";
 import { cn, mergeClass } from "../core/cn.ts";
+import { clamp } from "../core/math.ts";
+import { stepBy } from "../core/numeric.ts";
+import { bindPointerDrag } from "../primitives/pointer-drag.ts";
+import { onCleanup } from "../primitives/dom.ts";
 
 export interface ResizableProps {
   first: Child;
@@ -32,7 +36,6 @@ export function Resizable(props: ResizableProps): Element {
   } = props;
 
   const size = signal(defaultSize);
-  const clamp = (v: number): number => Math.min(max, Math.max(min, v));
 
   const firstPanel = h(
     "div",
@@ -51,23 +54,6 @@ export function Resizable(props: ResizableProps): Element {
     "aria-valuemin": min,
     "aria-valuemax": max,
     tabindex: "0",
-    onpointerdown: (e: PointerEvent) => {
-      e.preventDefault();
-      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    },
-    onpointermove: (e: PointerEvent) => {
-      const handleEl = e.currentTarget as HTMLElement;
-      if (!handleEl.hasPointerCapture(e.pointerId)) return;
-      const rect = root.getBoundingClientRect();
-      const ratio =
-        orientation === "horizontal"
-          ? (e.clientX - rect.left) / rect.width
-          : (e.clientY - rect.top) / rect.height;
-      size(clamp(ratio * 100));
-    },
-    onpointerup: (e: PointerEvent) => {
-      (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-    },
     onkeydown: (e: KeyboardEvent) => {
       const step = e.shiftKey ? 10 : 2;
       const back =
@@ -76,13 +62,13 @@ export function Resizable(props: ResizableProps): Element {
         orientation === "horizontal" ? "ArrowRight" : "ArrowDown";
       if (e.key === back) {
         e.preventDefault();
-        size(clamp(size() - step));
+        size(stepBy(size(), -1, min, max, step));
       } else if (e.key === forward) {
         e.preventDefault();
-        size(clamp(size() + step));
+        size(stepBy(size(), 1, min, max, step));
       }
     },
-  });
+  }) as HTMLElement;
 
   const root = h(
     "div",
@@ -95,6 +81,19 @@ export function Resizable(props: ResizableProps): Element {
     },
     [firstPanel, handle, h("div", { class: "ig-resizable-panel" }, second)],
   ) as HTMLElement;
+
+  const disposeDrag = bindPointerDrag(handle, {
+    moveOnDown: false,
+    onMove: (e) => {
+      const rect = root.getBoundingClientRect();
+      const ratio =
+        orientation === "horizontal"
+          ? (e.clientX - rect.left) / rect.width
+          : (e.clientY - rect.top) / rect.height;
+      size(clamp(ratio * 100, min, max));
+    },
+  });
+  onCleanup(root, disposeDrag);
 
   return root;
 }

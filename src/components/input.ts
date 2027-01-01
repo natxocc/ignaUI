@@ -1,7 +1,7 @@
 import { h, signal } from "ignajs";
 import { readProp } from "../core/props.ts";
 import type { Child, PropValue } from "ignajs";
-import { mergeClass } from "../core/cn.ts";
+import { mergeClass, cn, sizeMod } from "../core/cn.ts";
 import { cva } from "../core/variants.ts";
 import { t } from "../lang/index.ts";
 import { Icon } from "./icon.ts";
@@ -59,8 +59,7 @@ export function Input(props: InputProps = {}): Element {
   if (!hasWrap) return input as Element;
 
   return h("div", { class: mergeClass(() => {
-    const sz = readProp(size);
-    return ["ig-input-wrap", sz === "sm" ? "ig-input-wrap--sm" : sz === "lg" ? "ig-input-wrap--lg" : ""].filter(Boolean).join(" ");
+    return cn("ig-input-wrap", sizeMod("ig-input-wrap", readProp(size)));
   }, cls) }, [
     leading ? h("span", { class: "ig-input-icon" }, leading) : null,
     input,
@@ -96,12 +95,7 @@ export function Textarea(props: TextareaProps = {}): Element {
     rows: rows ?? 3,
     ...rest,
     class: mergeClass(
-      () => {
-        const s = readProp(size);
-        return ["ig-textarea", s === "sm" ? "ig-textarea--sm" : s === "lg" ? "ig-textarea--lg" : ""]
-          .filter(Boolean)
-          .join(" ");
-      },
+      () => cn("ig-textarea", sizeMod("ig-textarea", readProp(size))),
       cls,
     ),
     "aria-invalid": ariaInvalid,

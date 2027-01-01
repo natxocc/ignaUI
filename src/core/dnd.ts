@@ -1,9 +1,12 @@
+import type { DropPosition } from "./tree.ts";
+
 /**
  * Small native HTML5 drag-and-drop helpers shared by Drag, Tree, List.
  * Desktop-native (no pointer listeners/timers). Lightweight by design.
  */
 
-export type DropPosition = "before" | "after" | "inside";
+export type { DropPosition, TreeMove, TreeNodeLike } from "./tree.ts";
+export { isDescendantId, moveTreeItem } from "./tree.ts";
 
 export interface DragMove {
   /** Dragged item id. */
@@ -13,11 +16,6 @@ export interface DragMove {
   /** Where to place the dragged item relative to the target.
    *  "inside" nests the item in the target node's children. */
   position: DropPosition;
-}
-
-export interface TreeNodeLike {
-  id: string;
-  children?: TreeNodeLike[];
 }
 
 const MIME = "text/x-ignaui-id";
@@ -86,26 +84,6 @@ export function dropPosition(
   return y < h / 2 ? "before" : "after";
 }
 
-export function isDescendantId(
-  items: Array<{ id: string; children?: any[] }>,
-  parentId: string,
-  maybeDescendantId: string,
-): boolean {
-  const find = (nodes: Array<{ id: string; children?: any[] }>): any | null => {
-    for (const n of nodes) {
-      if (n.id === parentId) return n;
-      const found = n.children?.length ? find(n.children) : null;
-      if (found) return found;
-    }
-    return null;
-  };
-  const contains = (n: any): boolean =>
-    n.id === maybeDescendantId || (n.children ?? []).some(contains);
-  const parent = find(items);
-  if (!parent) return false;
-  return (parent.children ?? []).some(contains);
-}
-
 /** Reorder a flat list by index. Returns a new array. */
 export function reorder<T>(list: T[], from: number, to: number): T[] {
   if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list;
@@ -124,49 +102,6 @@ export function reorderById<T extends { id: string }>(list: T[], move: DragMove)
   let to = move.position === "before" ? toBase : toBase + 1;
   if (from < to) to -= 1;
   return reorder(list, from, to);
-}
-
-const cloneTreeNodes = <T extends TreeNodeLike>(nodes: T[]): T[] =>
-  nodes.map((n) => ({ ...n, children: n.children ? cloneTreeNodes(n.children as T[]) : undefined }));
-
-const removeTreeNode = <T extends TreeNodeLike>(nodes: T[], id: string): T | null => {
-  for (let i = 0; i < nodes.length; i++) {
-    if (nodes[i]!.id === id) return nodes.splice(i, 1)[0] ?? null;
-    const kids = nodes[i]!.children as T[] | undefined;
-    if (kids?.length) {
-      const found = removeTreeNode(kids, id);
-      if (found) return found;
-    }
-  }
-  return null;
-};
-
-const insertTreeNode = <T extends TreeNodeLike>(nodes: T[], toId: string, pos: DropPosition, node: T): boolean => {
-  for (let i = 0; i < nodes.length; i++) {
-    if (nodes[i]!.id === toId) {
-      if (pos === "inside") {
-        const kids = ((nodes[i]!.children as T[] | undefined) ?? []).slice();
-        kids.push(node);
-        (nodes[i] as T).children = kids as T[];
-      } else {
-        nodes.splice(pos === "before" ? i : i + 1, 0, node);
-      }
-      return true;
-    }
-    const kids = nodes[i]!.children as T[] | undefined;
-    if (kids?.length && insertTreeNode(kids, toId, pos, node)) return true;
-  }
-  return false;
-};
-
-/** Apply a DragMove to a nested tree. Returns a new tree (original untouched). */
-export function moveTreeItem<T extends TreeNodeLike>(items: T[], move: DragMove): T[] {
-  if (move.fromId === move.toId) return items;
-  const next = cloneTreeNodes(items);
-  const node = removeTreeNode(next, move.fromId);
-  if (!node) return items;
-  if (!insertTreeNode(next, move.toId, move.position, node)) return items;
-  return next;
 }
 
 export interface DndHandlers {

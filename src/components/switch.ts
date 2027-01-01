@@ -1,8 +1,8 @@
 import { h } from "ignajs";
 import { readProp } from "../core/props.ts";
 import type { PropValue } from "ignajs";
-import { cn, mergeClass } from "../core/cn.ts";
-import { useStateValue } from "../core/state.ts";
+import { cn, mergeClass, sizeMod } from "../core/cn.ts";
+import { createChecked } from "./_checked.ts";
 
 export type SwitchSize = "sm" | "default" | "lg";
 
@@ -26,7 +26,7 @@ export function Switch(props: SwitchProps = {}): Element {
     ...rest
   } = props;
   const userClick = (props as any).onclick as ((e: MouseEvent) => void) | undefined;
-  const state = useStateValue(checked, false, onCheckedChange);
+  const { state, handleClick } = createChecked({ checked, onCheckedChange, disabled });
 
   return h(
     "button",
@@ -35,23 +35,12 @@ export function Switch(props: SwitchProps = {}): Element {
       role: "switch",
       ...rest,
       class: mergeClass(
-        () => {
-          const s = readProp(size);
-          return cn("ig-switch", s === "sm" && "ig-switch--sm", s === "lg" && "ig-switch--lg");
-        },
+        () => cn("ig-switch", sizeMod("ig-switch", readProp(size))),
         cls,
       ),
       disabled,
       "aria-checked": () => (state.read() ? "true" : "false"),
-      onclick: (e: MouseEvent) => {
-        userClick?.(e);
-        if (
-          Boolean(readProp(disabled))
-        ) {
-          return;
-        }
-        state.write(!state.read());
-      },
+      onclick: (e: MouseEvent) => handleClick(e, userClick),
     },
     h("span", { class: "ig-switch-thumb", "aria-hidden": "true" }),
   );
