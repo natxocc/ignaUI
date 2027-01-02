@@ -15,7 +15,8 @@ export interface CommandItem {
   label: string;
   group?: string;
   icon?: Child;
-  shortcut?: string;
+  /** Rendered as the row's trailing meta text; may include rich children (e.g. a colored badge). */
+  shortcut?: Child;
   disabled?: boolean;
   /** Marks the row as selected (check indicator); used by Combobox multiple. */
   checked?: boolean;
