@@ -2131,6 +2131,8 @@ a.ig-message-file:hover { background: color-mix(in srgb, currentColor 14%, trans
   background: var(--popover);
   color: var(--popover-foreground);
 }
+/* Autosize pins an explicit px width from JS; this only caps it while measuring. */
+.ig-command.is-autosize { max-width: calc(100vw - 1rem); }
 .ig-command-input-wrap { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.875rem; border-bottom: 1px solid var(--border); }
 .ig-command-input-wrap:focus-within { border-bottom-color: var(--ring); box-shadow: inset 0 -2px 0 var(--ring); }
 .ig-command-search-icon { flex-shrink: 0; color: var(--muted-foreground); }
@@ -2165,6 +2167,21 @@ a.ig-message-file:hover { background: color-mix(in srgb, currentColor 14%, trans
 .ig-command-icon { display: inline-flex; color: var(--muted-foreground); }
 .ig-command-label { flex: 1; }
 .ig-command-check { display: inline-flex; flex-shrink: 0; color: var(--primary); }
+.ig-command-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: none;
+  border-radius: calc(var(--radius) * 0.4);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.ig-command-delete:hover { background: color-mix(in srgb, var(--error) 12%, transparent); color: var(--error); }
 .ig-command-shortcut { margin-left: 1rem; color: var(--muted-foreground); font-size: 0.75rem; letter-spacing: 0.04em; }
 .ig-command-empty { padding: 2rem 1rem; text-align: center; color: var(--muted-foreground); font-size: 0.875rem; }
 .ig-overlay[data-variant="dialog"] .ig-overlay-panel.ig-command-dialog { max-width: 36rem; padding: 0; overflow: hidden; }

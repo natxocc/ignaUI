@@ -1,6 +1,6 @@
 {
   "name": "ignaui",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "UI component library for ignaJS — self-styling reactive components, zero CSS frameworks.",
   "type": "module",
   "license": "MIT",

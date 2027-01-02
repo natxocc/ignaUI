@@ -42,10 +42,12 @@ export function createFocusTrap(container: HTMLElement, options: FocusTrapOption
   const onFocusIn = (e: FocusEvent) => {
     if (!active) return;
     const target = e.target;
-    if (target instanceof Node && !container.contains(target)) {
-      const items = getFocusable(container);
-      (items[0] ?? container).focus();
-    }
+    if (!(target instanceof Node) || container.contains(target)) return;
+    // Portaled popups (Combobox, Select, DatePicker...) render outside the
+    // dialog panel but belong to it, so they must keep focus.
+    if (target instanceof Element && target.closest("[data-ig-floating]")) return;
+    const items = getFocusable(container);
+    (items[0] ?? container).focus();
   };
 
   return {

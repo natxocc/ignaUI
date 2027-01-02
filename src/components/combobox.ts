@@ -33,6 +33,8 @@ interface ComboboxSharedProps {
   creatable?: boolean;
   /** Called with the new value after the user creates it. */
   onCreate?: (value: string) => void;
+  /** Called when the user removes a value created with `creatable`. */
+  onDelete?: (value: string) => void;
   /** Label of the create row. Defaults to `Crear «value»`. */
   createLabel?: (value: string) => string;
   /** Notified on every query change with the raw text (not debounced). */
@@ -82,6 +84,7 @@ export function Combobox(props: ComboboxProps): Element {
     multiple = false,
     creatable = false,
     onCreate,
+    onDelete,
     createLabel,
     placeholder,
     searchPlaceholder,
@@ -103,6 +106,8 @@ export function Combobox(props: ComboboxProps): Element {
 
   // Values created by the user stay in the list across openings and remote swaps.
   const created = signal<CommandItem[]>([]);
+  // value → label, so selected labels survive when remote results replace items.
+  const labelCache = new Map<string, string>();
   let popup!: ReturnType<typeof createPopup>;
 
   /** Row click: single selects and closes; multiple toggles, panel stays open. */
@@ -115,20 +120,38 @@ export function Combobox(props: ComboboxProps): Element {
     toggle(val);
   };
 
+  /** Removes a user-created value, updates the selection and notifies the app. */
+  const removeCreated = (val: string): void => {
+    const target = fold(val);
+    created(created().filter((item) => fold(item.value) !== target));
+    labelCache.delete(val);
+    if (multiple) {
+      const cur = currentArray();
+      const next = cur.filter((item) => fold(item) !== target);
+      if (next.length !== cur.length) state.write(next);
+    } else {
+      const current = state.read();
+      if (typeof current === "string" && fold(current) === target) state.write(null);
+    }
+    onDelete?.(val);
+  };
+
   /** Command rows: prop items (reactive getter) + user-created values. */
   const commandItems = (): CommandItem[] => {
+    const createdValues = new Set(created().map((item) => fold(item.value)));
     const base: CommandItem[] = readProp(items).map((item) => ({
       value: item.value,
       label: item.label,
       disabled: item.disabled,
       checked: multiple && isSelected(item.value),
       onSelect: pick,
+      ...(createdValues.has(fold(item.value)) ? { onDelete: removeCreated } : {}),
     }));
     for (const c of created()) {
       const dup = base.some(
         (i) => fold(i.value) === fold(c.value) || fold(i.label) === fold(c.label),
       );
-      if (!dup) base.push({ ...c, onSelect: pick });
+      if (!dup) base.push({ ...c, onSelect: pick, onDelete: removeCreated });
     }
     return base;
   };
@@ -155,9 +178,6 @@ export function Combobox(props: ComboboxProps): Element {
     }
     onCreate?.(value);
   };
-
-  // value → label, so selected labels survive when remote results replace items.
-  const labelCache = new Map<string, string>();
 
   const labelOf = (val: string): string => {
     const found = commandItems().find((i) => i.value === val);

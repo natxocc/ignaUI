@@ -78,7 +78,7 @@ Component(props?, ...children) → Element
 - `Toggle({checked, onCheckedChange, variant, size}, child)` — size: `sm | default | lg` (omit for standard). For joined single/multiple groups use `ToggleGroup({items: [{value, label?, disabled?, ariaLabel?, tooltip?}], multiple?: boolean, value, onValueChange, variant?, size?, disabled?, itemClass?})` — controlled `value` is `string | null` (single, emits `""` on deselect) or `string[]` (multiple); arrow keys move roving focus, disabled items are skipped.
 - `Select({items: [{value, label, icon?, disabled?}], value, onValueChange, placeholder, multiple?})` — a
   custom listbox, not a native `<select>`. `icon` renders an optional leading visual (e.g. a color dot) before the option label.
-- `Combobox({items, value, onValueChange, creatable, onCreate})`.
+- `Combobox({items, value, onValueChange, creatable, onCreate, onDelete})` — values created with `creatable` get a delete button that calls `onDelete(value)` and clears/removes the selection when needed.
 - `Slider({value, onValueChange, min, max, step, orientation})`,
   `Progress({value: number|null, max})`.
 - `FileUpload({url?, accept, multiple, maxSize, onFilesChange, onUpload, size?, label?, hint?, hideList?})` — `size: "sm"|"default"|"lg"` makes the dropzone match Input/Button heights (input surface, single-line label + truncated hint) for form rows; omit for the standard dashed dropzone. The whole component accepts file drops; while dragging over it, a glow Aura wraps the zone as feedback.

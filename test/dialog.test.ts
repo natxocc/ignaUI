@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { h, signal, unmount } from "ignajs";
 import { Dialog } from "../src/components/dialog.ts";
 import { Drawer } from "../src/components/sheet.ts";
+import { Combobox } from "../src/components/combobox.ts";
 
 const wait = (ms = 15) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -56,6 +57,54 @@ describe("Dialog construction-time reads", () => {
     expect(nextPanel.style.width).toBe("");
 
     open(false);
+    unmount(host);
+    document.body.innerHTML = "";
+  });
+
+  test("portaled popups inside a Dialog keep focus and accept typing", async () => {
+    const open = signal(true);
+    const value = signal<string | null>(null);
+    const created: string[] = [];
+    const host = h(
+      "div",
+      {},
+      Dialog(
+        {
+          open: () => open(),
+          onOpenChange: (v: boolean) => open(v),
+          title: "Popup test",
+        },
+        Combobox({
+          items: () => [{ value: "1", label: "Company 1" }],
+          value: () => value(),
+          onValueChange: (v: string) => value(v),
+          placeholder: "Select company",
+          creatable: true,
+          onCreate: (v: string) => created.push(v),
+        }),
+      ),
+    );
+    document.body.appendChild(host);
+    await wait();
+
+    document.querySelector<HTMLButtonElement>(".ig-combobox-trigger")!.click();
+    await wait();
+    const input = document.querySelector<HTMLInputElement>(".ig-command-input")!;
+    expect(document.activeElement).toBe(input);
+
+    input.value = "123";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await wait();
+    const createRow = document.querySelector<HTMLElement>(".ig-command-item.is-create");
+    expect(createRow).not.toBeNull();
+
+    createRow!.click();
+    await wait();
+    expect(created).toEqual(["123"]);
+    expect(value()).toBe("123");
+
+    open(false);
+    await wait(20);
     unmount(host);
     document.body.innerHTML = "";
   });

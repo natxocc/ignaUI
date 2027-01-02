@@ -1,10 +1,10 @@
-import { h, signal } from "ignajs";
+import { effect, h, signal } from "ignajs";
 import { readProp } from "../core/props.ts";
 import type { Child, PropValue } from "ignajs";
 import { cn, mergeClass } from "../core/cn.ts";
 import { fold } from "../core/text.ts";
 import { firstEnabledIndex, lastEnabledIndex, nextEnabledIndex } from "../core/collection.ts";
-import { uid } from "../primitives/dom.ts";
+import { onCleanup, uid } from "../primitives/dom.ts";
 import { Dialog } from "./dialog.ts";
 import { Icon } from "./icon.ts";
 import { highlightText } from "./_highlight.ts";
@@ -22,6 +22,8 @@ export interface CommandItem {
   /** Synthetic row rendered by the `onCreate` option. */
   create?: boolean;
   onSelect?: (value: string) => void;
+  /** When set, renders a delete button that removes a user-created row. */
+  onDelete?: (value: string) => void;
 }
 
 export interface CommandProps {
@@ -40,6 +42,8 @@ export interface CommandProps {
   /** Defaults true: selecting an item clears the query (and notifies "").
    * Set false to keep the typed text across selections (multiple mode). */
   clearQueryOnSelect?: boolean;
+  /** Grow to fit the longest row when wider than the container, capped to the viewport. */
+  autosize?: boolean;
   class?: PropValue<string>;
   [key: string]: unknown;
 }
@@ -66,6 +70,7 @@ export function Command(props: CommandProps): Element {
     onQueryChange,
     filter = true,
     clearQueryOnSelect = true,
+    autosize = false,
     class: cls,
     ...rest
   } = props;
@@ -220,6 +225,24 @@ export function Command(props: CommandProps): Element {
             item.shortcut
               ? h("span", { class: "ig-command-shortcut" }, item.shortcut)
               : null,
+            item.onDelete
+              ? h(
+                  "button",
+                  {
+                    type: "button",
+                    class: "ig-command-delete",
+                    title: () => t("ig.delete")(),
+                    "aria-label": () => t("ig.delete")(),
+                    // Keep focus in the search input while clicking delete.
+                    onmousedown: (event: Event) => event.preventDefault(),
+                    onclick: (event: Event) => {
+                      event.stopPropagation();
+                      item.onDelete?.(item.value);
+                    },
+                  },
+                  Icon({ name: "trash-2", size: 14 }),
+                )
+              : null,
           ],
         ),
       );
@@ -249,10 +272,52 @@ export function Command(props: CommandProps): Element {
     onkeydown: onKeyDown,
   });
 
-  return h("div", { ...rest, class: mergeClass("ig-command", cls) }, [
-    h("div", { class: "ig-command-input-wrap" }, [SEARCH_SVG(), input]),
-    h("div", { class: "ig-command-content" }, () => renderList()),
-  ]);
+  const root = h(
+    "div",
+    { ...rest, class: mergeClass(cn("ig-command", autosize && "is-autosize"), cls) },
+    [
+      h("div", { class: "ig-command-input-wrap" }, [SEARCH_SVG(), input]),
+      h("div", { class: "ig-command-content" }, () => renderList()),
+    ],
+  ) as HTMLElement;
+
+  if (autosize) {
+    // Inline counterpart of popper's autosize: the whole palette (input +
+    // list) grows to its content instead of being squeezed by a narrow
+    // container. Measure with `max-content`, then pin an explicit width
+    // clamped between the container width and the viewport.
+    const PADDING = 8;
+    let raf = 0;
+    const measure = (): void => {
+      raf = 0;
+      if (!root.isConnected) return;
+      const containerWidth = root.parentElement?.clientWidth ?? 0;
+      root.style.width = "max-content";
+      const contentWidth = root.offsetWidth;
+      const viewportWidth = document.documentElement.clientWidth;
+      const cap = viewportWidth > 0 ? Math.max(0, viewportWidth - PADDING * 2) : Infinity;
+      const width = Math.min(Math.max(containerWidth, contentWidth), cap);
+      root.style.width = width > 0 ? `${width}px` : "";
+    };
+    const schedule = (): void => {
+      if (raf) return;
+      raf = requestAnimationFrame(measure);
+    };
+    const stop = effect(() => {
+      // Re-measure when the query filters the list or items swap.
+      query();
+      currentItems();
+      schedule();
+    });
+    window.addEventListener("resize", schedule);
+    onCleanup(root, () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", schedule);
+      stop();
+    });
+  }
+
+  return root;
 }
 
 export interface CommandDialogProps extends CommandProps {

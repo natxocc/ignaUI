@@ -45,6 +45,10 @@ export function createFloating(options: FloatingOptions): () => void {
   const { content } = options;
   let hadFocus = false;
 
+  // Marks portaled floating layers so modal focus traps allow focus inside
+  // them (Combobox, Select, DatePicker... nested in a Dialog).
+  content.setAttribute("data-ig-floating", "");
+
   return createPortal({
     open: options.open,
     content,

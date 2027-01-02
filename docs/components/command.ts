@@ -32,6 +32,21 @@ return div({ class: "w-full max-w-104" }, [
 ]);`,
     },
     {
+      id: "autosize",
+      label: "Autosize",
+      code: `// import { exposeTags } from "ignajs/tags"; // call exposeTags() once
+// import { Command } from "ignaui";
+
+const items = [
+  { value: "short", label: "Short" },
+  { value: "long", label: "A much longer label that would otherwise be squeezed by the narrow container" },
+];
+
+return div({ class: "w-full max-w-52" }, [
+  Command({ items, autosize: true, placeholder: "Narrow container, wide list" }),
+]);`,
+    },
+    {
       id: "dialog",
       label: "CommandDialog",
       code: `// import { signal } from "ignajs";
@@ -86,12 +101,14 @@ return div({ class: "w-full max-w-104" }, [
         { name: "disabled", type: "boolean", default: "false", description: "Non-selectable row." },
         { name: "create", type: "boolean", description: "Marks the synthetic row rendered by the onCreate option." },
         { name: "onSelect", type: "(value: string) => void", description: "Per-row handler; runs before the component-level onSelect." },
+        { name: "onDelete", type: "(value: string) => void", description: "Renders a delete button on the row; receives the row value." },
       ] },
     { name: "placeholder", type: "string", description: "Search input text." },
     { name: "empty", type: "string | (() => string)", description: "Message when there are no results." },
     { name: "filter", type: "boolean", default: "true", description: "Set false when filtering is done externally (e.g. remote search)." },
     { name: "clearQueryOnSelect", type: "boolean", default: "true", description: "Set false to keep the typed query after selecting a row." },
     { name: "createLabel", type: "(value: string) => string", description: "Label for the create row (defaults to Crear «value»)." },
+    { name: "autosize", type: "boolean", default: "false", description: "Grow to fit the longest row when wider than the container, capped to the viewport." },
     { name: "CommandDialog open", type: "boolean | (() => boolean)", description: "Controlled open state for CommandDialog (accepts all Command props)." },
   ],
   events: [

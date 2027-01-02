@@ -172,7 +172,7 @@ return div({ class: "flex flex-col gap-2 w-full max-w-88" }, [
       ] },
     { name: "value", type: "string | string[] | null | (() => …)", description: "Controlled selection (getter) or initial value. Array when multiple." },
     { name: "multiple", type: "boolean", default: "false", description: "Toggle options on click without closing the panel; value becomes string[]." },
-    { name: "creatable", type: "boolean", description: "Allows creating the typed value." },
+    { name: "creatable", type: "boolean", description: "Allows creating the typed value. Values created this way show a delete button." },
     { name: "createLabel", type: "(value: string) => string", description: "Label for the create row (defaults to Crear «value»)." },
     { name: "onSearch", type: "(query: string) => void", description: "Remote search. Debounced (~250 ms); disables local filtering — items is whatever you set." },
     { name: "onQueryChange", type: "(query: string) => void", description: "Called on every keystroke with the raw query (not debounced), while local filtering stays active." },
@@ -187,6 +187,7 @@ return div({ class: "flex flex-col gap-2 w-full max-w-88" }, [
   events: [
     { name: "onValueChange", type: "(value: string) => void · (value: string[]) => void", description: "Called when an option is selected (array in multiple mode)." },
     { name: "onCreate", type: "(value: string) => void", description: "Called when the create row is chosen." },
+    { name: "onDelete", type: "(value: string) => void", description: "Called when the user deletes a value created with creatable. Remove it from your items list to keep it gone; selection is cleared automatically." },
     { name: "onSearch", type: "(query: string) => void", description: "Debounced query text; \"\" when cleared." },
   ],
 };
