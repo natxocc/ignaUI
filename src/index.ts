@@ -310,6 +310,7 @@ export type {
   DataTableColumnType,
   DataTableDateFormat,
   DataTableDialogConfig,
+  DataTableViewConfig,
   DataTableEditMode,
   DataTableBatchEdit,
   DataTableBatchChange,

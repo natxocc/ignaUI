@@ -14,6 +14,7 @@ import { Tooltip } from "./tooltip.ts";
 import { Button } from "./button.ts";
 import { Checkbox } from "./checkbox.ts";
 import { Dialog } from "./dialog.ts";
+import { Winbox } from "./winbox.ts";
 import { Field } from "./field.ts";
 import { ContextMenu } from "./context-menu.ts";
 import { downloadXlsx } from "./data-table-xls.ts";
@@ -67,6 +68,7 @@ export type {
   DataTableColumnType,
   DataTableDateFormat,
   DataTableDialogConfig,
+  DataTableViewConfig,
   DataTableEditMode,
   DataTableFilter,
   DataTableFilterOption,
@@ -177,6 +179,8 @@ export function DataTable<Row = Record<string, unknown>>(
     rowEditable: rowEditableProp,
     editMode = "inline",
     editDialog,
+    viewable = false,
+    viewDialog,
     filters = true,
     expandable = false,
     canExpand,
@@ -2057,6 +2061,12 @@ export function DataTable<Row = Record<string, unknown>>(
   };
   const editing = signal<EditSession | null>(null);
   const batchEdit = signal<BatchSession | null>(null);
+  const viewOpen = signal(false);
+  const viewedRow = signal<Row | null>(null);
+  const openView = (row: Row) => {
+    viewedRow(row);
+    viewOpen(true);
+  };
   const rowEditable = (row: Row): boolean =>
     rowEditableProp ? rowEditableProp(row) : true;
   const colEditable = (col: DataTableColumn<Row>, row?: Row | null): boolean =>
@@ -2484,6 +2494,84 @@ export function DataTable<Row = Record<string, unknown>>(
     if (!col.type) return (raw as any) ?? "";
     return formatDisplay(col, raw);
   };
+
+  /* ---- view action (Winbox) -------------------------------------------- */
+
+  const resolveViewTitle = (
+    value: Child | ((row: Row) => Child) | undefined,
+    row: Row | null,
+  ): Child => {
+    if (value == null) return null;
+    if (typeof value === "function") {
+      return (value as (row: Row) => Child)(row as Row);
+    }
+    return value;
+  };
+
+  const viewBody = (): Child => {
+    const row = viewedRow();
+    if (!row) return null;
+    const rowCss = userRowStyle(row);
+    return h(
+      "dl",
+      { class: "ig-dt-view" },
+      allCols().map((col) => {
+        const css = rowCss + userCellStyle(col, row);
+        return h(
+          "div",
+          {
+            class: cn("ig-dt-view-item", col.hide === true && "is-hidden"),
+            "data-key": col.key,
+          },
+          [
+            h("dt", { class: "ig-dt-view-label" }, [
+              h(
+                "span",
+                { class: "ig-dt-view-header" },
+                (col.header ?? col.key) as Child,
+              ),
+              col.hide === true
+                ? h(
+                    "span",
+                    { class: "ig-dt-view-badge" },
+                    t("ig.hidden")(),
+                  )
+                : null,
+            ]),
+            h(
+              "dd",
+              {
+                class: "ig-dt-view-value",
+                style: css || undefined,
+              },
+              cellContent(col, row),
+            ),
+          ],
+        );
+      }),
+    );
+  };
+
+  const viewEl = viewable
+    ? Winbox(
+        {
+          open: viewOpen,
+          onOpenChange: (open: boolean) => viewOpen(open),
+          title: () => {
+            const row = viewedRow();
+            if (!row) return t("ig.view")();
+            const custom = resolveViewTitle(viewDialog?.title, row);
+            return custom != null ? custom : t("ig.view")();
+          },
+          defaultSize: {
+            width: viewDialog?.width ?? 560,
+            height: viewDialog?.height ?? 420,
+          },
+          class: "ig-dt-view-winbox",
+        },
+        () => viewBody(),
+      )
+    : null;
 
   const bodyRows = () => {
     const w = windowed();
@@ -3159,6 +3247,24 @@ export function DataTable<Row = Record<string, unknown>>(
             }),
           );
         }
+        if (viewable) {
+          let viewTarget: { row: Row; rowIndex: number } | null =
+            rowsSel.length === 1 ? rowsSel[0]! : null;
+          if (!viewTarget && rowsSel.length === 0) {
+            const cell = singleSelectedCell();
+            if (cell) viewTarget = { row: cell.row, rowIndex: cell.rowIndex };
+          }
+          if (viewTarget) {
+            const target = viewTarget;
+            icons.push(
+              iconBtn({
+                name: "search",
+                label: () => t("ig.view")(),
+                onClick: () => openView(target.row),
+              }),
+            );
+          }
+        }
         if (singleSelectedCell() && props.onDuplicate) {
           icons.push(
             iconBtn({ name: "copy", label: t("ig.copy"), onClick: copySelectedCell }),
@@ -3333,7 +3439,7 @@ export function DataTable<Row = Record<string, unknown>>(
   const root = h(
     "div",
     { ...rest, class: mergeClass("ig-data-table ig-dt", cls) },
-    [actionsBar, shell, footerBar, editDialogEl],
+    [actionsBar, shell, footerBar, editDialogEl, viewEl],
   ) as HTMLElement;
 
   if (typeof window !== "undefined") {

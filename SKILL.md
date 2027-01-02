@@ -120,6 +120,7 @@ Component(props?, ...children) → Element
   select: "single"|"multiple", cellSelection=true, groupBy, rowKey, title, empty?, loading?,
   actions?, expandable=false, canExpand?, expandedContent?, expandMultiple=false,
   editable=false, rowEditable?, onSave?, onBatchEdit?,
+  viewable=false, viewDialog?,
   server=false, filterDebounceMs=250, page, pageCount, onPageChange,
   onSelectionChange, onRowAction, onFilterChange, onSortChange})` (alias `DataGrid`) — virtual scroll (default) or paginated
   leaf rows, fixed row heights, sticky header, Excel-like cell range
@@ -158,6 +159,13 @@ Component(props?, ...children) → Element
   function receiving the edited row or null for new; `field` returns a custom
   control or false to use the type-derived editor). Batch range editing is
   disabled in dialog mode.
+  `viewable: true` adds a magnifier action when exactly one row is selected
+  (checkbox or single cell). It opens a non-blocking, resizable `Winbox` with
+  every column in the original order, including `hide: true` columns (marked
+  with a Hidden badge), reusing the column's `cell` renderer and type
+  formatting; long values wrap in full instead of truncating.
+  `viewDialog?: { title?: Child | ((row) => Child), width?, height? }`
+  configures the window (default title "View", 560×420).
   Call `DataTable()` **once** during component construction. Never call it
   inside a reactive child getter/computed or a conditional `() => ...` that
   re-runs on state changes: the table creates effects and initializes local

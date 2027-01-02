@@ -653,6 +653,49 @@ return DataTable({
   },
 });`,
     },
+    {
+      id: "view",
+      label: "View row (Winbox + hidden columns)",
+      code: `// import { DataTable } from "ignaui";
+
+const rows = [
+  {
+    id: 1,
+    name: "Ana",
+    status: "active",
+    notes: "A very long note that is truncated in the table cell but shown in full inside the Winbox, including hidden columns.",
+  },
+  {
+    id: 2,
+    name: "Luis",
+    status: "pending",
+    notes: "Short note.",
+  },
+];
+
+return DataTable({
+  columns: [
+    { key: "id", header: "ID", width: 64 },
+    { key: "name", header: "Name", type: "text" },
+    { key: "status", header: "Status", type: "text" },
+    {
+      key: "notes",
+      header: "Notes",
+      type: "text",
+      hide: true,
+    },
+  ],
+  rows,
+  rowKey: (row) => row.id,
+  select: "multiple",
+  viewable: true,
+  viewDialog: {
+    title: (row) => "Record #" + row.id,
+    width: 520,
+    height: 420,
+  },
+});`,
+    },
   ],
   usage: "DataTable({ PROPS, EVENTS }) · DataGrid({ PROPS, EVENTS })",
   props: [
@@ -709,6 +752,12 @@ return DataTable({
       { name: "onCancel", type: "() => void", description: "Called when the user cancels or closes the dialog." },
     ] },
     { name: "rowEditable", type: "(row) => boolean", description: "Per-row predicate deciding which rows can be edited. Omitted: every row can be edited. UI-only gate: enforce the same rule on the server before persisting changes." },
+    { name: "viewable", type: "boolean", default: "false", description: "Master switch for the read-only view action: selecting exactly one row (checkbox or single cell) shows a magnifier button that opens a resizable Winbox with every column, including columns with hide: true, wrapping long values in full instead of truncating them." },
+    { name: "viewDialog", type: "DataTableViewConfig<Row>", description: "Optional Winbox configuration for the view action.", of: [
+      { name: "title", type: "Child | ((row) => Child)", description: "Window title; a function receives the row being viewed. Defaults to View." },
+      { name: "width", type: "number", description: "Initial window width in px (default 560)." },
+      { name: "height", type: "number", description: "Initial window height in px (default 420)." },
+    ] },
     { name: "filters", type: "boolean", default: "true", description: "Master switch for type-derived superfilters (text/select/combobox: multi-combobox narrowing; number/decimal/money: min/max; date/datetime: range picker)." },
     { name: "expandable", type: "boolean", default: "false", description: "Master-detail rows: adds a leading chevron column and renders expandedContent(row) inline below expanded rows. Each level is an independent DataTable (own columns, selection, editing, footer), so arbitrary nesting depth and lazy loading come for free — expandedContent only runs when the row is expanded and stays mounted while the parent re-renders." },
     { name: "canExpand", type: "(row) => boolean", description: "Per-row predicate deciding which rows show the expand chevron. Omitted: every row can expand." },

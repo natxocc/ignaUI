@@ -251,6 +251,18 @@ export interface DataTableDialogConfig<Row = Record<string, unknown>> {
   onCancel?: () => void;
 }
 
+/** Configuration for the read-only view window opened by the magnifier action
+ * when `viewable` is true. */
+export interface DataTableViewConfig<Row = Record<string, unknown>> {
+  /** Title of the window. A function receives the row being viewed.
+   * Default: "View". */
+  title?: Child | ((row: Row) => Child);
+  /** Initial window width in px. Default 560. */
+  width?: number;
+  /** Initial window height in px. Default 420. */
+  height?: number;
+}
+
 export interface DataTableProps<Row = Record<string, unknown>> {
   columns: DataTableColumn<Row>[];
   rows: Row[] | (() => Row[]);
@@ -295,6 +307,13 @@ export interface DataTableProps<Row = Record<string, unknown>> {
   editMode?: DataTableEditMode;
   /** Optional dialog configuration for editMode "dialog". */
   editDialog?: DataTableDialogConfig<Row>;
+  /** Master switch for the read-only view action: selecting exactly one row
+   * shows a magnifier button that opens a Winbox with every column (including
+   * `hide: true`), wrapping long values instead of truncating them.
+   * Default false. */
+  viewable?: boolean;
+  /** Optional Winbox configuration for the view action. */
+  viewDialog?: DataTableViewConfig<Row>;
   /** Per-row predicate deciding which rows can be edited inline. Omitted:
    * every row can be edited. UI-only gate; enforce the same rule on the
    * server before persisting changes. */

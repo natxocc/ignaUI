@@ -2770,6 +2770,13 @@ a.ig-message-file:hover { background: color-mix(in srgb, currentColor 14%, trans
 .ig-dt-batch-label { font-size: 0.75rem; font-weight: 600; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 10rem; }
 .ig-dt-batch .ig-dt-editor { width: 220px; max-width: 220px; flex: 0 1 220px; }
 .ig-dt-batch .ig-dt-editor.ig-datepicker-trigger { width: auto; min-width: 140px; }
+.ig-dt-view { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; }
+.ig-dt-view-item { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; padding-bottom: 0.65rem; border-bottom: 1px solid var(--border); }
+.ig-dt-view-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.ig-dt-view-label { display: flex; align-items: center; gap: 0.4rem; min-width: 0; font-size: 0.75rem; font-weight: 600; color: var(--muted-foreground); }
+.ig-dt-view-header { min-width: 0; overflow-wrap: anywhere; }
+.ig-dt-view-badge { flex: none; padding: 0.05rem 0.35rem; border: 1px solid var(--border); border-radius: 999px; font-size: 0.65rem; font-weight: 500; line-height: 1.4; }
+.ig-dt-view-value { margin: 0; min-width: 0; color: var(--foreground); font-size: 0.875rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; user-select: text; }
 .ig-dt-dialog-body { display: flex; flex-direction: column; gap: 1rem; }
 .ig-dt-dialog-field { width: 100%; }
 .ig-dt-dialog-field .ig-field-control,
